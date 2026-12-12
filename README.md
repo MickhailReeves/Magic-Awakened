@@ -17,7 +17,7 @@ Duels use classic phase-based trading card game rules:
 - Attack vs Attack: lower ATK is destroyed and its controller takes the difference. Attack vs Defense: higher ATK destroys the defender with no damage; lower ATK means the attacker's controller takes the difference.
 - Spells are activated in a Main Phase. Traps must be Set first and can be activated from the opponent's next turn when triggered (on an attack, or on a summon).
 - Fusion monsters live in the Extra Deck and are Special Summoned with Unity Fusion, using materials from your hand or field.
-- Hand limit of 6 at the End Phase.
+- Hand limit of 6 at the End Phase: you choose which cards to discard.
 
 ## Your deck: the Vanguards
 

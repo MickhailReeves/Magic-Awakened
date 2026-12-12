@@ -277,7 +277,7 @@ function showHelp() {
       <li>Attack vs Attack: the lower ATK is destroyed and its controller takes the difference. A tie destroys both.</li>
       <li>Attack vs Defense: if ATK is higher, the defender is destroyed (no damage). If lower, the attacker's controller takes the difference. Face-down defenders are flipped face-up.</li>
       <li><b>Unity Fusion</b> sends two Vanguards from your hand or field to the Graveyard and Special Summons a Fusion Vanguard from your Extra Deck. It can attack right away.</li>
-      <li>At the End Phase you discard down to 6 cards.</li>
+      <li>At the End Phase, if you hold more than 6 cards, you choose which to discard.</li>
     </ul>`);
 }
 
@@ -516,6 +516,11 @@ async function runTurn(k) {
 async function endTurn() {
   const d = D, s = D[D.turn];
   D.phase = 'end'; D.sel = null; D.busy = true;
+  if (s.k === 'p' && s.hand.length > 6) {
+    // Let the player choose what to discard.
+    await new Promise(res => { D.discard = { res }; D.busy = false; renderDuel(); });
+    chk(d); D.busy = true;
+  }
   while (s.hand.length > 6) {
     const i = s.hand.map((id, i) => ({ i, v: isMon(id) ? CARDS[id].atk : 1000 })).sort((a, b) => a.v - b.v)[0].i;
     log(`${s.name} discards ${s.k === 'p' ? CARDS[s.hand[i]].n : 'a card'} for the hand limit.`);
@@ -673,6 +678,11 @@ const btn = (a, t, hot, extra = '') => `<button class="go sm${hot ? ' hot' : ''}
 
 function detail() {
   const s = D.sel, P = D.p;
+  if (D.discard) {
+    const extra = P.hand.length - 6;
+    if (s && s.m === 'hand') return `<div class="look">${cardHTML(P.hand[s.i], { full: 1, cls: 'big' })}<div class="acts"><p class="hint">Hand limit: discard ${extra} more card${extra > 1 ? 's' : ''}.</p>${btn('discard', 'Discard this card', 1)}${btn('cancel', 'Pick another')}</div></div>`;
+    return `<div class="prompt"><p><b>End Phase: your hand is over the limit of 6.</b> Tap a card in your hand to discard (${extra} to go).</p></div>`;
+  }
   if (D.prompt) {
     return `<div class="prompt"><p><b>${esc(D.prompt.text)}</b> Activate a Trap?</p>
       <div class="acts row">${D.prompt.opts.map((o, j) => btn('trap', 'Activate ' + CARDS[o.t.id].n, 1, `data-j="${j}"`)).join('')}${btn('notrap', 'Don\'t activate')}</div></div>`;
@@ -733,12 +743,12 @@ function detail() {
 
 function renderDuel() {
   if (!D) return;
-  const mine = D.turn === 'p' && !D.busy && !D.over && !D.prompt;
+  const mine = D.turn === 'p' && !D.busy && !D.over && !D.prompt && !D.discard;
   let ctl = '';
   if (mine && D.phase === 'main1') ctl = btn('bp', 'Battle Phase', 1, D.turnNo === 1 ? 'disabled title="The first player can\'t attack on turn 1"' : '') + btn('end', 'End Turn');
   else if (mine && D.phase === 'battle') ctl = btn('m2', 'Main Phase 2', 1) + btn('end', 'End Turn');
   else if (mine) ctl = btn('end', 'End Turn', 1);
-  else ctl = `<button class="go sm" disabled>${D.turn === 'p' ? 'Resolving...' : 'Opponent\'s turn'}</button>`;
+  else ctl = `<button class="go sm" disabled>${D.discard ? 'Discard to 6' : D.turn === 'p' ? 'Resolving...' : 'Opponent\'s turn'}</button>`;
   const fl = D.flash ? `<div class="flash">${cardHTML(D.flash, { cls: 'big' })}</div>` : '';
   app.innerHTML = `${topbar('Duel · ' + D.e.name)}
   <main class="duel">
@@ -749,7 +759,7 @@ function renderDuel() {
       <div class="side"><ol class="log">${D.log.slice(-3).map(l => `<li>${esc(l)}</li>`).join('')}</ol><div class="acts row">${ctl}</div></div>
     </section>
     ${monRow(D.p)}${stRow(D.p)}${heroBar(D.p)}
-    <div class="hand">${D.p.hand.map((id, i) => cardHTML(id, { cls: (D.sel && D.sel.m === 'hand' && D.sel.i === i ? 'sel' : '') + (handPlayable(id, i) ? ' can' : ''), attr: `data-a="hand" data-i="${i}" tabindex="0" role="button"` })).join('')}</div>
+    <div class="hand">${D.p.hand.map((id, i) => cardHTML(id, { cls: (D.sel && D.sel.m === 'hand' && D.sel.i === i ? 'sel' : '') + (handPlayable(id, i) || D.discard ? ' can' : ''), attr: `data-a="hand" data-i="${i}" tabindex="0" role="button"` })).join('')}</div>
     ${fl}
   </main>`;
   D.hits = []; D.flash = null;
@@ -780,7 +790,14 @@ function duelAct(a, el) {
     return;
   }
   if (a === 'cancel') { D.sel = null; return renderDuel(); }
-  const mine = D.turn === 'p' && !D.busy && !D.prompt;
+  const mine = D.turn === 'p' && !D.busy && !D.prompt && !D.discard;
+  if (a === 'discard' && D.discard && s && s.m === 'hand') {
+    log(`${P.name} discards ${CARDS[P.hand[s.i]].n} for the hand limit.`);
+    P.gy.push(P.hand.splice(s.i, 1)[0]);
+    D.sel = null;
+    if (P.hand.length <= 6) { const r = D.discard.res; D.discard = null; r(); }
+    return renderDuel();
+  }
   if (a === 'hand') { D.sel = s && s.m === 'hand' && s.i === +el.dataset.i ? null : { m: 'hand', i: +el.dataset.i }; return renderDuel(); }
   if (a === 'mon') {
     const m = findMon(+el.dataset.u); if (!m) return;
