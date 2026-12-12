@@ -60,43 +60,31 @@ const SYM = {
   shade: 'M37 5 A16 16 0 1 0 37 35 A12.5 12.5 0 1 1 37 5Z',
   light: 'M30 3 L34 16 L47 20 L34 24 L30 37 L26 24 L13 20 L26 16Z'
 };
-// A caped hero silhouette for Vanguards.
-const HERO = 'M30 4 Q36 4 36 10 Q36 15 33 16 L40 18 Q46 20 48 34 L44 34 L41 24 L40 38 L20 38 L19 24 L16 34 L12 34 Q14 20 20 18 L27 16 Q24 15 24 10 Q24 4 30 4Z';
-
-
 SYM.spell = 'M30 3 L33 14 L44 9 L38 19 L49 23 L37 25 L39 37 L30 29 L21 37 L23 25 L11 23 L22 19 L16 9 L27 14Z';
 SYM.trap = 'M6 34 L12 12 L18 28 L24 8 L30 28 L36 8 L42 28 L48 12 L54 34Z';
 
-function art(id) {
-  const c = CARDS[id], e = EL[c.el];
-  let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 997;
-  const dots = [0, 1, 2, 3].map(i => `<circle cx="${(h * (i + 3) * 7) % 60}" cy="${(h * (i + 5) * 3) % 40}" r="${1 + (i % 2)}" fill="#fff" opacity=".45"/>`).join('');
-  const shape = c.v ? HERO : SYM[c.el];
-  const ring = c.ty === 'spell' || c.ty === 'trap' ? `<circle cx="30" cy="20" r="17" fill="none" stroke="#fff" stroke-width="1.5" opacity=".55" stroke-dasharray="3 3"/>` : '';
-  const halo = c.ty === 'fus' || c.ace ? `<circle cx="30" cy="16" r="13" fill="${e.c}" opacity=".9"/><circle cx="30" cy="16" r="9" fill="#fff" opacity=".35"/>` : '';
-  const emb = c.v ? `<path d="${SYM[c.el]}" transform="translate(39 22) scale(.33)" fill="${e.c}" stroke="#fff" stroke-width="3"/>` : '';
-  return `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${e.c}"/><stop offset="1" stop-color="${e.d}"/></linearGradient></defs>
-    <rect width="60" height="40" fill="url(#g${id})"/>${dots}${halo}${ring}
-    <path d="${shape}" fill="#000" opacity=".25" transform="translate(2 2)"/>
-    <path d="${shape}" fill="#fff8ec" opacity=".93"/>${emb}
-  </svg>`;
-}
-
 const isMon = id => CARDS[id].ty === 'mon' || CARDS[id].ty === 'fus';
 
+// Attribute badge shown in the name bar.
+const attBadge = c => `<i class="att" title="${EL[c.el].n}"><svg viewBox="0 0 60 40" aria-hidden="true"><path d="${SYM[c.el]}"/></svg></i>`;
+
+function typeLine(id) {
+  const c = CARDS[id], ar = arOf(id), a = ar ? AR[ar].n : '';
+  if (c.ty === 'spell' || c.ty === 'trap') return (c.ty === 'spell' ? 'Spell' : 'Trap') + (a ? ' · ' + a : '');
+  return [a, c.ty === 'fus' ? 'Fusion' : '', EL[c.el].n].filter(Boolean).join(' · ');
+}
+
 function cardHTML(id, o = {}) {
-  const c = CARDS[id], e = EL[c.el], m = o.m;
+  const c = CARDS[id], e = EL[c.el], m = o.m, ar = arOf(id), mon = isMon(id);
   const atk = m ? m.atk : c.atk, def = m ? m.def : c.def;
   const mod = m && m.atk > c.atk ? ' up' : m && m.atk < c.atk ? ' dn' : '';
-  const type = c.ty === 'fus' ? 'Fusion monster' : c.ty === 'spell' ? 'Spell' : c.ty === 'trap' ? 'Trap' : c.v ? 'Vanguard monster' : 'Monster';
-  const sub = isMon(id) ? `Level ${c.lv}` : type;
-  return `<div class="card ${c.ty}${o.cls ? ' ' + o.cls : ''}" style="--c:${e.c};--d:${e.d}" ${o.attr || ''}>
-    <div class="nm">${esc(c.n)}</div>
-    <div class="art">${art(id)}</div>
-    ${o.full ? `<div class="ty">${type}${isMon(id) ? ` · ${EL[c.el].n} · Level ${c.lv}` : ''}</div><div class="tx">${esc(cardText(id))}</div>`
-      : `<div class="ty">${sub}</div>`}
-    ${isMon(id) ? `<div class="st"><span class="atk${mod}">ATK ${atk}</span><span class="def">DEF ${def}</span></div>` : ''}
+  const stats = mon ? `<div class="st"><span class="atk${mod}">ATK ${atk}</span><span class="def">DEF ${def}</span></div>` : '';
+  return `<div class="card ${c.ty}${c.ace ? ' ace' : ''}${o.cls ? ' ' + o.cls : ''}" style="--c:${e.c};--d:${e.d};--a:${ar ? AR[ar].c : e.c}" ${o.attr || ''}>
+    <div class="nm"><span>${esc(c.n)}</span>${attBadge(c)}</div>
+    ${o.full && mon ? `<div class="lv" aria-label="Level ${c.lv}">${'★'.repeat(c.lv)}</div>` : ''}
+    <div class="art"><img src="art/${id}.webp" alt="" loading="lazy" decoding="async" draggable="false"></div>
+    <div class="ty">${o.full ? typeLine(id) : mon ? `Lv ${c.lv}${ar ? ' · ' + AR[ar].n : ''}` : typeLine(id)}</div>
+    ${o.full ? `<div class="tx"><p${cardText(id) === FLAVOR[id] ? ' class="fl"' : ''}>${esc(cardText(id))}</p>${stats}</div>` : stats}
   </div>`;
 }
 
@@ -202,7 +190,7 @@ function chapterOf(id) {
 
 function topbar(title) {
   return `<header class="top"><span class="logo">Magic Awakened</span><span class="chap">${esc(title || '')}</span>
-    <nav><button data-a="deck">Deck</button><button data-a="help">Rules</button><button data-a="title">Menu</button></nav></header>`;
+    <nav><button data-a="deck">Deck</button><button data-a="cards">Cards</button><button data-a="help">Rules</button><button data-a="title">Menu</button></nav></header>`;
 }
 
 function storyAct(a, el) {
@@ -235,7 +223,7 @@ function renderTitle() {
       <input id="nm" maxlength="16" placeholder="Rowan" value="${s ? esc(s.name) : ''}" autocomplete="off">
       <div class="ctl"><button class="go hot" data-a="new">New story</button>
       ${s ? `<button class="go" data-a="cont-save">Continue · ${esc(chapterOf(s.scene).split(' · ')[0] || '')}</button>` : ''}
-      <button class="go" data-a="help">How to duel</button></div>
+      <button class="go" data-a="help">How to duel</button><button class="go" data-a="cards">Card library</button></div>
     </div>
     <div class="actor">${portrait('you', 1)}</div></main>`;
 }
@@ -265,6 +253,17 @@ function showDeck() {
     ${locked.length ? `<p class="hint">Locked until you own both materials: ${locked.map(r => esc(CARDS[r[2]].n)).join(', ')}.</p>` : ''}`);
 }
 
+function showCards() {
+  const group = ar => Object.keys(CARDS).filter(id => arOf(id) === ar)
+    .sort((a, b) => ({ mon: 0, fus: 1, spell: 2, trap: 3 })[CARDS[a].ty] - ({ mon: 0, fus: 1, spell: 2, trap: 3 })[CARDS[b].ty] || (CARDS[a].lv || 0) - (CARDS[b].lv || 0));
+  const sec = (title, color, blurb, ids) => `<section class="arch" style="--a:${color}"><h2>${title}</h2><p class="hint">${blurb}</p>
+    <div class="grid">${ids.map(id => `<div class="slot">${cardHTML(id, { full: 1 })}</div>`).join('')}</div></section>`;
+  showOverlay(`<h2>The cards of Aether Academy</h2>
+    <p class="hint">Five archetypes duel on the island. Cards in the same archetype share a name, and each one has a Spell that searches its monsters from the deck.</p>
+    ${Object.entries(AR).map(([k, a]) => sec(a.n, a.c, a.blurb, group(k))).join('')}
+    ${sec('Unaligned cards', '#d9c7a8', 'Generic monsters, Spells and Traps that any deck can run.', group(null))}`);
+}
+
 function showHelp() {
   showOverlay(`<h2>How to duel</h2>
     <ul class="rules">
@@ -278,6 +277,7 @@ function showHelp() {
       <li>Attack vs Defense: if ATK is higher, the defender is destroyed (no damage). If lower, the attacker's controller takes the difference. Face-down defenders are flipped face-up.</li>
       <li><b>Unity Fusion</b> sends two Vanguards from your hand or field to the Graveyard and Special Summons a Fusion Vanguard from your Extra Deck. It can attack right away.</li>
       <li>At the End Phase, if you hold more than 6 cards, you choose which to discard.</li>
+      <li><b>Archetypes:</b> cards that share a name (Vanguard, Bastion, Stormwing, Tidebound, Hollow) work together. Each archetype has a search Spell that adds one of its monsters from the deck to your hand. Open <b>Cards</b> to browse them all.</li>
     </ul>`);
 }
 
@@ -344,8 +344,8 @@ function resolve(s, fx, tgt) {
     case 'siphon': damage(foe, fx.n); gain(s, fx.n); break;
     case 'draw': for (let i = 0; i < fx.n && s.deck.length; i++) s.hand.push(s.deck.pop()); log(`${s.name} draws ${fx.n}.`); break;
     case 'tutor': {
-      const i = s.deck.findIndex(id => CARDS[id].v && CARDS[id].ty === 'mon');
-      if (i < 0) { log('No Vanguards left in the deck.'); break; }
+      const i = s.deck.findIndex(id => inAr(id, fx.ar));
+      if (i < 0) { log(`No ${AR[fx.ar].n} monsters left in the deck.`); break; }
       const id = s.deck.splice(i, 1)[0]; s.hand.push(id); shuffle(s.deck); log(`${s.name} adds ${CARDS[id].n} to their hand.`); break;
     }
     case 'atkUp': if (tgt) { tgt.atk += fx.n; hit(tgt.u, fx.n, 1); log(`${nm(tgt)} gains ${fx.n} ATK.`); } break;
@@ -387,7 +387,7 @@ function spellOk(s, id, fromHand) {
   const fx = CARDS[id].fx;
   if (fromHand && freeZ(s.st) < 0) return false;
   if (fx.k === 'fuse') return fusionOptions(s, fromHand ? s.hand.indexOf(id) : -1).length > 0;
-  if (fx.k === 'tutor') return s.deck.some(x => CARDS[x].v && CARDS[x].ty === 'mon');
+  if (fx.k === 'tutor') return s.deck.some(x => inAr(x, fx.ar));
   const t = targetsFor(s, fx);
   return !t || t.length > 0;
 }
@@ -554,6 +554,7 @@ function aiSpellPick(s) {
     if (fx.k === 'dmg' || fx.k === 'siphon') return { i };
     if (fx.k === 'heal' && s.lp <= s.lp0 - 1000) return { i };
     if (fx.k === 'draw' && s.hand.length <= 5 && s.deck.length > 4) return { i };
+    if (fx.k === 'tutor' && s.hand.length <= 6) return { i };
     if (fx.k === 'atkUp' && ts.length) { const t = ts.filter(m => m.pos === 'atk').sort((a, b) => b.atk - a.atk)[0]; if (t) return { i, t }; }
     if (fx.k === 'atkDown' && ts.length) { const t = ts.sort((a, b) => b.atk - a.atk)[0]; if (t.atk >= bestAtk(s) || t.atk >= 1800) return { i, t }; }
     if (fx.k === 'destroy' && ts.length) return { i, t: ts.sort((a, b) => b.atk - a.atk)[0] };
@@ -868,6 +869,7 @@ document.addEventListener('click', e => {
   if (a === 'close') return closeOverlay();
   if (a === 'help') return showHelp();
   if (a === 'deck') return showDeck();
+  if (a === 'cards') return showCards();
   if (a === 'title') { closeOverlay(); return renderTitle(); }
   if (a === 'new') return newGame($('#nm').value);
   if (a === 'cont-save') { G = migrate(load()); G.name = ($('#nm').value || G.name).trim().slice(0, 16) || G.name; return renderStory(); }

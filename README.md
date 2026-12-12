@@ -44,7 +44,25 @@ You duel with an elemental hero archetype:
 | Bedrock + Volt | Thunderquake Vanguard |
 | Blaze + Gleam | Solar Vanguard |
 | Gleam + Torrent | Prism Vanguard |
-| Zenith + Blaze / Torrent / Bedrock / Volt / Gleam | Zenith Inferno / Tidebreaker / Bastion / Stormcrest / Radiance |
+| Zenith + Blaze / Torrent / Bedrock / Volt / Gleam | Zenith Inferno / Tidebreaker / Mountainheart / Stormcrest / Radiance |
+
+## The archetypes
+
+Five card families duel on the island. Cards in an archetype share a name and a look, and each archetype has a Spell that searches one of its monsters from the deck. Open **Cards** in the top bar (or **Card library** on the title screen) to browse them all.
+
+| Archetype | Style | Played by | Search Spell |
+|---|---|---|---|
+| **Vanguard** | Elemental heroes that fuse with Unity Fusion | You | Vanguard Call |
+| **Bastion** | Rune-carved stone constructs with huge DEF | Proctor Hesketh | Bastion Foundry |
+| **Stormwing** | Fast lightning birds and beasts that burn LP | Corin Hale | Stormwing Updraft |
+| **Tidebound** | Sea creatures that draw cards and pierce defenses | Mira | Tidebound Summoning |
+| **Hollow** | A shadow order of flip tricks, drain and removal | The Prefect, Morrow | Hollow Rite |
+
+Generic Spells, Traps and a few unaligned monsters (Kiln Golem, Starlight Seraph) can go in any deck.
+
+## Card art
+
+Every card has painted art generated with Magnific, in `art/<card-id>.webp` (384 px squares, plus a 3:4 card back in `art/back.webp`). Card frames are built in HTML and CSS: a name bar with an attribute badge, Level stars, the art, a type line showing the archetype, a text box and ATK/DEF.
 
 ## How the story branches
 
@@ -59,4 +77,5 @@ You duel with an elemental hero archetype:
 - `js/data.js` — cards, fusion recipes, decks, characters, opponents
 - `js/story.js` — every scene and branch
 - `js/game.js` — story player, phase-based duel engine, trap responses, opponent AI, rendering
-- `css/style.css` — styles
+- `css/style.css` — styles, including the card frames
+- `art/` — card art (WebP)

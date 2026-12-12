@@ -90,7 +90,7 @@ const SCENES = {
       ['corin', '...Fine. A deal is a deal. Pick a card.']
     ],
     choices: [
-      { t: 'Take his Sky Kirin', go: 'corin_win2', gain: ['sky_kirin'] },
+      { t: 'Take his Stormwing Kirin', go: 'corin_win2', gain: ['sky_kirin'] },
       { t: 'Take his Gale Step', go: 'corin_win2', gain: ['gale_step'] }
     ]
   },

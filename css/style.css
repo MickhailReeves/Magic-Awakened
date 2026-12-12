@@ -67,24 +67,35 @@ input{width:100%;min-height:44px;font:inherit;font-size:16px;padding:8px 12px;bo
 .result h2{font-size:44px}
 .result.win h2{color:var(--acc)}.result.lose h2{color:var(--bad)}
 
-/* cards */
-.card{position:relative;display:flex;flex-direction:column;gap:2px;background:linear-gradient(var(--d),#140910 75%);border:2px solid var(--c);border-radius:8px;padding:4px;color:var(--ink);user-select:none;transition:transform .15s,box-shadow .15s}
-.card.fus{background:linear-gradient(#4a2a6a,#140910 75%);border-style:double;border-width:4px}
-.card.spell{background:linear-gradient(#0f4a40,#0b1f1b 75%)}
-.card.trap{background:linear-gradient(#5a1636,#1f0a14 75%)}
-.card .art{border-radius:4px;overflow:hidden;aspect-ratio:3/2;border:1px solid #0006}
-.card .art svg{display:block;width:100%;height:100%}
-.nm{font-weight:800;font-size:13px;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.ty{font-size:13px;color:var(--mute)}
-.tx{font-size:14px;line-height:1.4;flex:1}
-.st{display:grid;gap:1px;margin-top:auto;font-size:13px;font-weight:800;line-height:1.25}
+/* cards: a framed layout with a name bar, painted art, a type line, a text box and stats */
+.card{position:relative;display:flex;flex-direction:column;gap:3px;padding:5px;border-radius:9px;color:var(--ink);user-select:none;transition:transform .15s,box-shadow .15s;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 62%,#1c0f16),var(--d) 55%,#120a0e);border:2px solid #0009;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 70%,#fff)}
+.card.fus{background:linear-gradient(160deg,#7a4aa8,#3a1a5c 55%,#160a22);box-shadow:inset 0 0 0 1px #d9b46a,inset 0 0 0 3px #3a1a5c,inset 0 0 0 4px #d9b46a}
+.card.ace{box-shadow:inset 0 0 0 1px #f4dc98,0 0 10px #f4dc9855}
+.card.spell{background:linear-gradient(160deg,#1fa58c,#0c4a3e 55%,#0a1f1b)}
+.card.trap{background:linear-gradient(160deg,#c2427e,#5a1636 55%,#1f0a14)}
+.card .nm{display:flex;align-items:center;gap:4px;background:linear-gradient(#0009,#000c);border-radius:4px;padding:2px 3px 2px 5px;font-family:Cinzel,Georgia,serif;font-weight:700;font-size:12px;line-height:1.15;min-height:20px}
+.card .nm span{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.att{flex:none;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8,var(--c) 45%,var(--d));border:1px solid #000a;display:grid;place-items:center}
+.att svg{width:12px;height:9px;fill:#fff}
+.lv{color:#ffcc3d;font-size:12px;letter-spacing:1px;text-align:right;line-height:1;text-shadow:0 1px 1px #000}
+.card .art{aspect-ratio:1;border-radius:3px;overflow:hidden;background:#0c0609;border:2px solid #000b;box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 60%,#fff8)}
+.card .art img{display:block;width:100%;height:100%;object-fit:cover}
+.card .ty{font-size:11px;font-weight:700;letter-spacing:.3px;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid var(--a);padding-left:4px}
+.tx{flex:1;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.4;background:#efe6d2;color:#24170f;border-radius:4px;padding:6px 7px;border:1px solid #0007}
+.tx p{margin:0}.tx .fl{font-style:italic}
+.tx .st span{white-space:nowrap}
+.tx .st{flex-wrap:wrap;background:none;border-radius:0;color:#24170f;border-top:1px solid #24170f44;padding-top:4px;display:flex;justify-content:flex-end;gap:10px}
+.tx .atk,.tx .def{color:#24170f}.tx .atk.up{color:#1d7a3a}.tx .atk.dn{color:#b0262b}
+.st{display:grid;gap:1px;margin-top:auto;font-size:12px;font-weight:800;line-height:1.25;background:#0007;border-radius:4px;padding:1px 4px}
 .atk{color:#ffb38f}.atk.up{color:var(--good)}.atk.dn{color:var(--bad)}
 .def{color:#a9d8ff}
-.card.big{width:180px;flex:none}
-.card.back{background:#2b1030;border-color:#6a3a6e;padding:0;overflow:hidden}
-.bk{flex:1;min-height:60px;background:radial-gradient(circle at 50% 50%,#c23a78 0 12%,transparent 13%),repeating-radial-gradient(circle at 50% 50%,#3c1842 0 6px,#2b1030 6px 12px);border-radius:6px;margin:4px}
-.peek{position:absolute;inset:auto 0 0 0;background:#000a;font-size:13px;line-height:1.2;padding:2px 4px;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.card.big.back{height:240px}
+.card.big{width:200px;flex:none}
+.card.back{background:#2b1030 url(../art/back.webp) center/cover;border:2px solid #0009;box-shadow:inset 0 0 0 1px #d9b46a;padding:0;overflow:hidden}
+.bk{flex:1;min-height:60px}
+.peek{position:absolute;inset:auto 0 0 0;background:#000c;font-size:12px;line-height:1.2;padding:2px 4px;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.card.big.back{height:280px}
+.arch{border-top:2px solid var(--a);margin-top:18px;padding-top:4px}.arch h2{color:var(--a)}
 
 /* duel */
 .duel{position:relative;flex:1;display:flex;flex-direction:column;gap:6px;padding:8px max(8px,2vw) 12px;background:radial-gradient(ellipse at 50% 50%,#3a1830,#170b14 70%)}
@@ -102,8 +113,11 @@ input{width:100%;min-height:44px;font:inherit;font-size:16px;padding:8px 12px;bo
 .zones .card{width:100%;height:100%;cursor:pointer}
 .zones.st .card{height:100%}.zones.st .bk{min-height:0}
 .zones.mon .card.def{width:72%;height:auto;aspect-ratio:5/7;transform:rotate(90deg) scale(.95)}
-.zones.mon .card .art{aspect-ratio:4/3}
+.zones .card .art{flex:1;min-height:0;aspect-ratio:auto}
 .zones.mon .card .ty{display:none}
+.zones .card .nm{font-size:11px;min-height:0;padding:1px 2px 1px 4px}.zones .card .nm span{-webkit-line-clamp:1}
+.zones .card .att{width:13px;height:13px}.zones .card .st{font-size:11px}
+.zones.st .card .ty{font-size:10px}
 .mid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;max-width:900px;width:100%;margin:0 auto}
 .phases{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .phases span{font-size:13px;padding:3px 8px;border-radius:20px;background:#0f070d;color:var(--mute)}
@@ -138,5 +152,5 @@ em.up{color:var(--good)}
   .zones.mon .card .nm{-webkit-line-clamp:1}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.flash{display:none}}
-.zones .card{padding:3px}.zones .card.fus{border-width:3px}
+.zones .card{padding:3px;gap:2px}
 .zones .st{white-space:nowrap;letter-spacing:-.2px}
