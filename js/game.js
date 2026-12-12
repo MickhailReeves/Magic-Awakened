@@ -63,12 +63,16 @@ const SYM = {
 // A caped hero silhouette for Vanguards.
 const HERO = 'M30 4 Q36 4 36 10 Q36 15 33 16 L40 18 Q46 20 48 34 L44 34 L41 24 L40 38 L20 38 L19 24 L16 34 L12 34 Q14 20 20 18 L27 16 Q24 15 24 10 Q24 4 30 4Z';
 
+
+SYM.spell = 'M30 3 L33 14 L44 9 L38 19 L49 23 L37 25 L39 37 L30 29 L21 37 L23 25 L11 23 L22 19 L16 9 L27 14Z';
+SYM.trap = 'M6 34 L12 12 L18 28 L24 8 L30 28 L36 8 L42 28 L48 12 L54 34Z';
+
 function art(id) {
   const c = CARDS[id], e = EL[c.el];
   let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 997;
   const dots = [0, 1, 2, 3].map(i => `<circle cx="${(h * (i + 3) * 7) % 60}" cy="${(h * (i + 5) * 3) % 40}" r="${1 + (i % 2)}" fill="#fff" opacity=".45"/>`).join('');
   const shape = c.v ? HERO : SYM[c.el];
-  const ring = c.ty === 'spell' ? `<circle cx="30" cy="20" r="17" fill="none" stroke="#fff" stroke-width="1.5" opacity=".55" stroke-dasharray="3 3"/>` : '';
+  const ring = c.ty === 'spell' || c.ty === 'trap' ? `<circle cx="30" cy="20" r="17" fill="none" stroke="#fff" stroke-width="1.5" opacity=".55" stroke-dasharray="3 3"/>` : '';
   const halo = c.ty === 'fus' || c.ace ? `<circle cx="30" cy="16" r="13" fill="${e.c}" opacity=".9"/><circle cx="30" cy="16" r="9" fill="#fff" opacity=".35"/>` : '';
   const emb = c.v ? `<path d="${SYM[c.el]}" transform="translate(39 22) scale(.33)" fill="${e.c}" stroke="#fff" stroke-width="3"/>` : '';
   return `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -79,19 +83,32 @@ function art(id) {
   </svg>`;
 }
 
+const isMon = id => CARDS[id].ty === 'mon' || CARDS[id].ty === 'fus';
+
 function cardHTML(id, o = {}) {
-  const c = CARDS[id], e = EL[c.el];
-  const p = o.f ? o.f.p : c.p, h = o.f ? o.f.h : c.h;
-  const hurt = o.f && o.f.h < o.f.mh ? ' hurt' : '';
-  const kws = (o.f ? o.f.kw : c.kw || []).map(k => `<i>${k}</i>`).join('');
-  const type = c.ty === 'fus' ? 'Fusion' : c.ty === 'spell' ? 'Spell' : c.v ? 'Vanguard' : 'Familiar';
+  const c = CARDS[id], e = EL[c.el], m = o.m;
+  const atk = m ? m.atk : c.atk, def = m ? m.def : c.def;
+  const mod = m && m.atk > c.atk ? ' up' : m && m.atk < c.atk ? ' dn' : '';
+  const type = c.ty === 'fus' ? 'Fusion monster' : c.ty === 'spell' ? 'Spell' : c.ty === 'trap' ? 'Trap' : c.v ? 'Vanguard monster' : 'Monster';
+  const sub = isMon(id) ? `Level ${c.lv}` : type;
   return `<div class="card ${c.ty}${o.cls ? ' ' + o.cls : ''}" style="--c:${e.c};--d:${e.d}" ${o.attr || ''}>
-    ${c.ty === 'fus' ? '' : `<b class="cost">${c.c}</b>`}
-    <div class="art">${art(id)}</div>
     <div class="nm">${esc(c.n)}</div>
-    ${o.full ? `<div class="ty">${type} · ${e.n}</div><div class="tx">${esc(cardText(id))}</div>` : `<div class="kw">${kws}</div>`}
-    ${c.ty !== 'spell' ? `<div class="st"><span class="pw" title="Power">${p}</span><span class="hp${hurt}" title="Health">${h}</span></div>` : ''}
+    <div class="art">${art(id)}</div>
+    ${o.full ? `<div class="ty">${type}${isMon(id) ? ` · ${EL[c.el].n} · Level ${c.lv}` : ''}</div><div class="tx">${esc(cardText(id))}</div>`
+      : `<div class="ty">${sub}</div>`}
+    ${isMon(id) ? `<div class="st"><span class="atk${mod}">ATK ${atk}</span><span class="def">DEF ${def}</span></div>` : ''}
   </div>`;
+}
+
+function backHTML(o = {}) {
+  return `<div class="card back${o.cls ? ' ' + o.cls : ''}" ${o.attr || ''}><div class="bk"></div>${o.peek ? `<div class="peek">${esc(CARDS[o.peek].n)}</div>` : ''}</div>`;
+}
+
+function migrate(g) {
+  if (!g) return g;
+  g.deck = (g.deck || []).filter(id => CARDS[id]);
+  if (g.deck.length < 25) g.deck = DECKS.player.concat(g.deck.filter(id => !DECKS.player.includes(id)));
+  return g;
 }
 
 const BG = {
@@ -155,7 +172,7 @@ function lines() {
 }
 
 function renderStory() {
-  D = null;
+  if (D) D.dead = true; D = null;
   const sc = SCENES[G.scene], L = lines(), [who, text] = L[G.line], last = G.line >= L.length - 1;
   const ch = CHARS[who];
   let ctl = '';
@@ -210,7 +227,7 @@ function renderEnding() {
 /* ---------- Title, deck, help ---------- */
 
 function renderTitle() {
-  D = null; const s = load();
+  if (D) D.dead = true; D = null; const s = load();
   app.innerHTML = `<main class="title">${scene('night')}
     <div class="tcard"><h1>Magic Awakened</h1>
       <p>A transfer student, a deck of hero cards, and an island academy where every duel changes your story.</p>
@@ -232,365 +249,582 @@ function showOverlay(html) {
 }
 function closeOverlay() { if (overlay) { overlay.remove(); overlay = null; } }
 
+
 function showDeck() {
   const deck = G ? G.deck : DECKS.player;
   const counts = {}; deck.forEach(id => counts[id] = (counts[id] || 0) + 1);
-  const ids = Object.keys(counts).sort((a, b) => CARDS[a].c - CARDS[b].c);
-  const avail = FUSIONS.filter(r => deck.includes(r[0]) && deck.includes(r[1]));
-  showOverlay(`<h2>Your deck · ${deck.length} cards</h2>
+  const order = { mon: 0, spell: 1, trap: 2 };
+  const ids = Object.keys(counts).sort((a, b) => order[CARDS[a].ty] - order[CARDS[b].ty] || (CARDS[b].lv || 0) - (CARDS[a].lv || 0));
+  const extra = FUSIONS.filter(r => deck.includes(r[0]) && deck.includes(r[1]));
+  const locked = FUSIONS.filter(r => !extra.includes(r));
+  showOverlay(`<h2>Main Deck · ${deck.length} cards</h2>
     <div class="grid">${ids.map(id => `<div class="slot">${cardHTML(id, { full: 1 })}<b>×${counts[id]}</b></div>`).join('')}</div>
-    <h2>Fusion Vanguards you can make</h2>
-    <p class="hint">Cast Unity Fusion with both heroes on your field.</p>
-    <div class="grid">${avail.map(r => `<div class="slot">${cardHTML(r[2], { full: 1 })}</div>`).join('') || '<p>None yet.</p>'}</div>`);
+    <h2>Extra Deck · ${extra.length} Fusion Vanguards</h2>
+    <p class="hint">Activate Unity Fusion and send the two materials from your hand or field to the Graveyard.</p>
+    <div class="grid">${extra.map(r => `<div class="slot">${cardHTML(r[2], { full: 1 })}</div>`).join('') || '<p>None yet.</p>'}</div>
+    ${locked.length ? `<p class="hint">Locked until you own both materials: ${locked.map(r => esc(CARDS[r[2]].n)).join(', ')}.</p>` : ''}`);
 }
 
 function showHelp() {
   showOverlay(`<h2>How to duel</h2>
     <ul class="rules">
-      <li>Bring the enemy duelist's <b>Vigor</b> to 0. You start with 20.</li>
-      <li>Each turn your <b>mana</b> grows by one (up to 8) and refills, and you draw a card.</li>
-      <li>Tap a card in your hand to see it, then <b>Play</b> it. Familiars take a slot on your field (5 max). Spells resolve and are gone.</li>
-      <li>Familiars can attack from your next turn. Tap a ready familiar, then tap an enemy familiar or the enemy duelist. Both familiars deal their power to each other.</li>
-      <li><b>Unity Fusion</b> merges two Vanguard heroes on your field into a stronger Fusion Vanguard. Check the Deck screen for recipes.</li>
-      <li>${esc(KW.swift)}</li><li>${esc(KW.ward)}</li><li>${esc(KW.drain)}</li>
-      <li><b>Burst</b> effects trigger when the familiar is summoned.</li>
-      <li>An empty deck costs you 1 Vigor each time you would draw.</li>
+      <li>Each duelist starts with <b>4000 Life Points</b> and a hand of 5. Reduce your opponent to 0 to win. A duelist who must draw from an empty deck loses.</li>
+      <li><b>Turn phases:</b> Draw, Standby, Main Phase 1, Battle Phase, Main Phase 2, End. The duelist who goes first skips their first draw and can't attack on that turn.</li>
+      <li><b>Normal Summon or Set</b> one monster per turn. Level 5–6 monsters need 1 tribute and Level 7+ need 2. A Set monster is face-down in Defense Position.</li>
+      <li>In a Main Phase you can change each monster's battle position once (not on the turn it was summoned), or <b>Flip Summon</b> a face-down monster set on an earlier turn.</li>
+      <li><b>Spells</b> are activated in your Main Phase, from your hand or after being Set. <b>Traps</b> must be Set first and can be activated from your opponent's next turn, when their trigger happens.</li>
+      <li><b>Battle:</b> each Attack Position monster can attack once. If your opponent has no monsters, attack directly.</li>
+      <li>Attack vs Attack: the lower ATK is destroyed and its controller takes the difference. A tie destroys both.</li>
+      <li>Attack vs Defense: if ATK is higher, the defender is destroyed (no damage). If lower, the attacker's controller takes the difference. Face-down defenders are flipped face-up.</li>
+      <li><b>Unity Fusion</b> sends two Vanguards from your hand or field to the Graveyard and Special Summons a Fusion Vanguard from your Extra Deck. It can attack right away.</li>
+      <li>At the End Phase you discard down to 6 cards.</li>
     </ul>`);
 }
 
 /* ---------- Duel engine ---------- */
 
 let uid = 0;
-const side = (k, name, ch, deck, hp) => ({ k, name, ch, hp, max: hp, cap: 0, mana: 0, deck: shuffle(deck.slice()), hand: [], field: [] });
+const ABORT = {};
+const chk = d => { if (d.dead || D !== d) throw ABORT; };
+const PH = [['draw', 'Draw'], ['standby', 'Standby'], ['main1', 'Main 1'], ['battle', 'Battle'], ['main2', 'Main 2'], ['end', 'End']];
+const nm = m => CARDS[m.id].n;
+const side = (k, name, ch, deck, lp, extra) => ({ k, name, ch, lp, lp0: lp, deck: shuffle(deck.slice()), hand: [], gy: [], extra,
+  mz: [null, null, null, null, null], st: [null, null, null, null, null], normal: false });
 const foeOf = s => s.k === 'p' ? D.e : D.p;
-const isFace = t => !!t.field;
+const mons = s => s.mz.filter(Boolean);
+const freeZ = a => a.indexOf(null);
+const findMon = u => [...D.p.mz, ...D.e.mz].find(m => m && m.u === u);
 
 function startDuel(cfg) {
   const o = OPP[cfg.opp];
-  D = { cfg, o, turn: 'p', sel: null, log: [], busy: false, over: false, hits: [], first: true,
-    p: side('p', G.name, 'you', G.deck, cfg.pHp || 20),
-    e: side('e', CHARS[o.char].n, o.char, DECKS[o.deck], cfg.eHp || o.hp) };
-  for (let i = 0; i < 5 + (cfg.pExtra || 0); i++) draw(D.p, 1);
-  for (let i = 0; i < 4; i++) draw(D.e, 1);
+  if (D) D.dead = true;
+  const extra = [...new Set(FUSIONS.filter(r => G.deck.includes(r[0]) && G.deck.includes(r[1])).map(r => r[2]))];
+  D = { cfg, o, turn: null, turnNo: 0, phase: 'draw', sel: null, log: [], busy: true, over: false, hits: [], prompt: null, atk: null,
+    p: side('p', G.name, 'you', G.deck, cfg.pLp || 4000, extra),
+    e: side('e', CHARS[o.char].n, o.char, DECKS[o.deck], cfg.eLp || o.lp, []) };
+  for (let i = 0; i < 5 + (cfg.pExtra || 0); i++) D.p.hand.push(D.p.deck.pop());
+  for (let i = 0; i < 5; i++) D.e.hand.push(D.e.deck.pop());
   log(`Duel! ${G.name} vs ${D.e.name}.`);
-  startTurn('p');
+  runTurn('p').catch(e => { if (e !== ABORT) throw e; });
 }
 
-function log(t) { D.log.push(t); if (D.log.length > 30) D.log.shift(); }
-function hit(t, n, heal) { D.hits.push({ t: isFace(t) ? t.k : t.u, n, heal }); }
+function log(t) { D.log.push(t); if (D.log.length > 40) D.log.shift(); }
+function hit(key, n, up) { D.hits.push({ key, n, up }); }
 
-function draw(s, quiet) {
-  if (!s.deck.length) { s.hp -= 1; hit(s, 1); log(`${s.name} has no cards left and takes 1.`); return; }
-  const id = s.deck.pop();
-  if (s.hand.length >= 8) { if (!quiet) log(`${s.name}'s hand is full; ${CARDS[id].n} burns away.`); return; }
-  s.hand.push(id);
+function damage(s, n) {
+  if (n <= 0 || D.over) return;
+  s.lp = Math.max(0, s.lp - n); hit(s.k, n);
+  log(`${s.name} takes ${n} damage.`);
+  checkWin();
+}
+function gain(s, n) { s.lp += n; hit(s.k, n, 1); log(`${s.name} gains ${n} Life Points.`); }
+
+function checkWin() {
+  if (D.over) return;
+  const lose = D.p.lp <= 0 || D.deckOut === 'p', win = D.e.lp <= 0 || D.deckOut === 'e';
+  if (!lose && !win) return;
+  D.over = true; D.prompt = null;
+  const d = D;
+  setTimeout(() => { if (D === d) finish(win); }, reduce ? 300 : 900);
 }
 
-function heal(s, n) { const a = Math.min(n, s.max - s.hp); if (a > 0) { s.hp += a; hit(s, a, 1); } }
-function hurt(t, n) {
-  if (n <= 0) return;
-  t.hp !== undefined && isFace(t) ? (t.hp -= n) : (t.h -= n);
-  hit(t, n);
+function place(s, id, pos, down) {
+  const m = { u: ++uid, id, o: s.k, atk: CARDS[id].atk, def: CARDS[id].def, pos, down, turn: D.turnNo, moved: false, attacked: false };
+  s.mz[freeZ(s.mz)] = m;
+  return m;
 }
-
-function summon(s, id) {
-  const c = CARDS[id];
-  const f = { u: ++uid, id, o: s.k, p: c.p, h: c.h, mh: c.h, kw: (c.kw || []).slice(), ready: (c.kw || []).includes('swift') };
-  s.field.push(f);
-  log(`${s.name} summons ${c.n}.`);
-  if (c.fx) resolve(s, c.fx, autoTarget(s, c.fx));
-  return f;
-}
-
-function autoTarget(s, fx) {
-  const foe = foeOf(s);
-  if (fx.t === 'fam' || fx.t === 'foe') {
-    const fams = foe.field.filter(f => fx.k !== 'destroy' || !fx.max || CARDS[f.id].c <= fx.max);
-    return fams.sort((a, b) => val(b) - val(a))[0] || (fx.t === 'foe' ? foe : null);
-  }
-  return null;
-}
+function toGY(m) { const s = D[m.o], i = s.mz.indexOf(m); if (i >= 0) { s.mz[i] = null; s.gy.push(m.id); } }
+function destroy(m) { if (!D[m.o].mz.includes(m)) return; log(`${nm(m)} is destroyed.`); hit(m.u, 'X'); toGY(m); }
 
 function resolve(s, fx, tgt) {
   const foe = foeOf(s);
   switch (fx.k) {
-    case 'dmg':
-      if (fx.t === 'face') hurt(foe, fx.n);
-      else if (fx.t === 'aoe') foe.field.forEach(f => hurt(f, fx.n));
-      else if (tgt) hurt(tgt, fx.n);
-      break;
-    case 'heal': heal(s, fx.n); break;
-    case 'draw': for (let i = 0; i < fx.n; i++) draw(s); break;
-    case 'buff': if (tgt) { tgt.p += fx.p; tgt.h += fx.h; tgt.mh += fx.h; hit(tgt, fx.p, 1); } break;
-    case 'destroy': if (tgt) { tgt.h = 0; hit(tgt, 'X'); } break;
-    case 'siphon': if (tgt) { hurt(tgt, fx.n); heal(s, fx.n); } break;
+    case 'dmg': damage(foe, fx.n); break;
+    case 'heal': gain(s, fx.n); break;
+    case 'siphon': damage(foe, fx.n); gain(s, fx.n); break;
+    case 'draw': for (let i = 0; i < fx.n && s.deck.length; i++) s.hand.push(s.deck.pop()); log(`${s.name} draws ${fx.n}.`); break;
     case 'tutor': {
-      const i = s.deck.findIndex(id => CARDS[id].v);
+      const i = s.deck.findIndex(id => CARDS[id].v && CARDS[id].ty === 'mon');
       if (i < 0) { log('No Vanguards left in the deck.'); break; }
-      const id = s.deck.splice(i, 1)[0]; s.hand.push(id); shuffle(s.deck); log(`${s.name} calls ${CARDS[id].n} to hand.`); break;
+      const id = s.deck.splice(i, 1)[0]; s.hand.push(id); shuffle(s.deck); log(`${s.name} adds ${CARDS[id].n} to their hand.`); break;
     }
+    case 'atkUp': if (tgt) { tgt.atk += fx.n; hit(tgt.u, fx.n, 1); log(`${nm(tgt)} gains ${fx.n} ATK.`); } break;
+    case 'atkDown': if (tgt) { tgt.atk = Math.max(0, tgt.atk - fx.n); hit(tgt.u, fx.n); log(`${nm(tgt)} loses ${fx.n} ATK.`); } break;
+    case 'destroy': if (tgt) destroy(tgt); break;
+    case 'best': { const t = mons(foe).sort((a, b) => b.atk - a.atk)[0]; if (t) destroy(t); break; }
+    case 'destroyWeak': mons(foe).filter(m => m.atk <= fx.max).forEach(destroy); break;
+    case 'destroyST': foe.st.forEach((c, i) => { if (c) { foe.st[i] = null; foe.gy.push(c.id); log(`${CARDS[c.id].n} is destroyed.`); } }); break;
   }
 }
 
-function fusionOptions(s) {
+// Which monsters a targeted spell can choose.
+function targetsFor(s, fx) {
+  const foe = foeOf(s);
+  if (fx.k === 'atkUp') return mons(s).filter(m => !m.down);
+  if (fx.k === 'atkDown') return mons(foe).filter(m => !m.down);
+  if (fx.k === 'destroy') return mons(foe).filter(m => fx.t === 'oppDef' ? m.pos === 'def' : !fx.max || m.atk <= fx.max);
+  return null;
+}
+
+function fusionOptions(s, skipHand = -1) {
   const out = [];
   for (const r of FUSIONS) {
-    const a = s.field.find(f => f.id === r[0]);
-    const b = a && s.field.find(f => f.id === r[1] && f !== a);
-    if (a && b) out.push({ a, b, id: r[2] });
+    if (!s.extra.includes(r[2])) continue;
+    const used = new Set(), mats = [];
+    for (const want of [r[0], r[1]]) {
+      const hi = s.hand.findIndex((id, i) => id === want && i !== skipHand && !used.has('h' + i));
+      if (hi >= 0) { used.add('h' + hi); mats.push({ h: hi }); continue; }
+      const m = mons(s).find(m => m.id === want && !used.has('m' + m.u));
+      if (m) { used.add('m' + m.u); mats.push({ m }); }
+    }
+    const fieldMats = mats.filter(x => x.m).length;
+    if (mats.length === 2 && (freeZ(s.mz) >= 0 || fieldMats)) out.push({ id: r[2], mats });
   }
   return out;
 }
 
-function fuse(s, opt) {
-  s.field = s.field.filter(f => f !== opt.a && f !== opt.b);
-  log(`${s.name} fuses ${CARDS[opt.a.id].n.split(',')[0]} and ${CARDS[opt.b.id].n}!`);
-  summon(s, opt.id);
-}
-
-function spellTargets(s, fx) {
-  const foe = foeOf(s);
-  if (fx.t === 'foe') return [...foe.field, foe];
-  if (fx.t === 'fam') return foe.field.filter(f => fx.k !== 'destroy' || !fx.max || CARDS[f.id].c <= fx.max);
-  if (fx.t === 'ally') return s.field.slice();
-  return null; // no target needed
-}
-
-function canPlay(s, id) {
-  const c = CARDS[id];
-  if (c.c > s.mana) return false;
-  if (c.ty === 'fam') return s.field.length < 5;
-  if (c.fx.k === 'fuse') return fusionOptions(s).length > 0;
-  const t = spellTargets(s, c.fx);
+function spellOk(s, id, fromHand) {
+  const fx = CARDS[id].fx;
+  if (fromHand && freeZ(s.st) < 0) return false;
+  if (fx.k === 'fuse') return fusionOptions(s, fromHand ? s.hand.indexOf(id) : -1).length > 0;
+  if (fx.k === 'tutor') return s.deck.some(x => CARDS[x].v && CARDS[x].ty === 'mon');
+  const t = targetsFor(s, fx);
   return !t || t.length > 0;
 }
 
-function pay(s, i) { const id = s.hand.splice(i, 1)[0]; s.mana -= CARDS[id].c; return id; }
-
-function playCard(s, i, tgt, fopt) {
-  const id = pay(s, i), c = CARDS[id];
-  if (c.ty === 'fam') summon(s, id);
+// Give the opponent of `actor` a chance to activate a Set Trap.
+async function respond(actor, ev, data) {
+  const s = foeOf(actor);
+  const opts = s.st.map((t, i) => ({ t, i })).filter(({ t }) => {
+    if (!t) return false;
+    const fx = CARDS[t.id].fx;
+    return CARDS[t.id].ty === 'trap' && t.turn < D.turnNo && fx.ev === ev && (ev !== 'summon' || data.m.atk >= fx.min);
+  });
+  if (!opts.length || D.over) return null;
+  let pick;
+  if (s.k === 'e') pick = aiTrap(opts, ev, data);
   else {
-    log(`${s.name} casts ${c.n}.`);
-    if (c.fx.k === 'fuse') fuse(s, fopt);
-    else resolve(s, c.fx, tgt);
+    const what = ev === 'attack'
+      ? (data.tgt ? `${nm(data.m)} (ATK ${data.m.atk}) attacks your ${data.tgt.down ? 'face-down monster' : nm(data.tgt)}.` : `${nm(data.m)} (ATK ${data.m.atk}) attacks you directly!`)
+      : `${D.e.name} summons ${nm(data.m)} (ATK ${data.m.atk}).`;
+    pick = await new Promise(res => { D.prompt = { text: what, opts, res }; renderDuel(); });
   }
-  settle();
+  if (!pick) return null;
+  s.st[pick.i] = null; s.gy.push(pick.t.id);
+  log(`${s.name} activates ${CARDS[pick.t.id].n}!`);
+  D.flash = pick.t.id;
+  return CARDS[pick.t.id].fx.k;
 }
 
-function attackTargets(s) {
-  const foe = foeOf(s), wards = foe.field.filter(f => f.kw.includes('ward'));
-  return wards.length ? wards : [...foe.field, foe];
-}
-
-function attack(att, tgt) {
-  const s = D[att.o], c = CARDS[att.id];
-  att.ready = false;
-  if (isFace(tgt)) {
-    log(`${c.n} strikes ${tgt.name} for ${att.p}.`);
-    hurt(tgt, att.p);
-    if (att.kw.includes('drain')) heal(s, att.p);
-  } else {
-    log(`${c.n} battles ${CARDS[tgt.id].n}.`);
-    const a = att.p, b = tgt.p;
-    hurt(tgt, a); hurt(att, b);
-    if (att.kw.includes('drain')) heal(s, a);
-    if (tgt.kw.includes('drain')) heal(foeOf(s), b);
-  }
-  settle();
-}
-
-function settle() {
-  for (const s of [D.p, D.e]) {
-    s.field.filter(f => f.h <= 0).forEach(f => log(`${CARDS[f.id].n} is destroyed.`));
-    s.field = s.field.filter(f => f.h > 0);
-  }
-  if (!D.over && (D.e.hp <= 0 || D.p.hp <= 0)) {
-    D.over = true;
-    setTimeout(() => finish(D.e.hp <= 0), reduce ? 200 : 700);
-  }
-}
-
-function startTurn(k) {
-  const s = D[k];
-  D.turn = k; D.sel = null;
-  s.cap = Math.min(8, s.cap + 1); s.mana = s.cap;
-  s.field.forEach(f => f.ready = true);
-  if (!(k === 'p' && D.first)) draw(s);
-  D.first = false;
-  settle();
+async function afterSummon(s, m) {
   renderDuel();
-  if (k === 'e' && !D.over) ai();
+  const r = await respond(s, 'summon', { m });
+  if (r === 'pitfall') { destroy(m); return; }
+  if (CARDS[m.id].on) resolve(s, CARDS[m.id].on);
 }
 
-function endTurn() { if (D.over) return; startTurn(D.turn === 'p' ? 'e' : 'p'); }
+async function normalSummon(s, hi, set, tribs) {
+  s.normal = true;
+  for (const t of tribs) { log(`${s.name} tributes ${t.down ? 'a face-down monster' : nm(t)}.`); toGY(t); }
+  const id = s.hand.splice(hi, 1)[0];
+  const m = place(s, id, set ? 'def' : 'atk', set);
+  if (set) { log(`${s.name} sets a monster.`); return; }
+  log(`${s.name} ${tribs.length ? 'Tribute' : 'Normal'} Summons ${nm(m)}.`);
+  await afterSummon(s, m);
+}
 
-/* ---------- AI ---------- */
+async function flipSummon(s, m) {
+  m.down = false; m.pos = 'atk'; m.moved = true;
+  log(`${s.name} Flip Summons ${nm(m)}.`);
+  if (CARDS[m.id].flip) resolve(s, CARDS[m.id].flip);
+  await afterSummon(s, m);
+}
 
-const val = f => f.p + f.h + (f.kw.includes('ward') ? 1 : 0) + (f.kw.includes('drain') ? 1 : 0);
+function changePos(m) { m.pos = m.pos === 'atk' ? 'def' : 'atk'; m.moved = true; log(`${nm(m)} switches to ${m.pos === 'atk' ? 'Attack' : 'Defense'} Position.`); }
 
-function aiTarget(s, id) {
-  const c = CARDS[id], fx = c.fx, foe = foeOf(s);
-  if (fx.k === 'fuse') return fusionOptions(s).sort((a, b) => CARDS[b.id].c - CARDS[a.id].c)[0] || false;
-  const ts = spellTargets(s, fx);
-  if (!ts) {
-    if (fx.k === 'heal') return s.hp <= s.max - Math.min(fx.n, 4) ? null : false;
-    if (fx.k === 'dmg' && fx.t === 'aoe') return foe.field.length >= 2 || foe.field.some(f => f.h <= fx.n && val(f) >= 6) ? null : false;
-    if (fx.k === 'draw') return s.hand.length <= 6 ? null : false;
-    return null;
+function setST(s, hi) { const id = s.hand.splice(hi, 1)[0]; s.st[freeZ(s.st)] = { u: ++uid, id, turn: D.turnNo }; log(`${s.name} sets a card.`); }
+
+// Activate a Spell from hand ({h}) or from a Set zone ({z}).
+async function activate(s, src, tgt, fusionId) {
+  let id;
+  if (src.h !== undefined) id = s.hand.splice(src.h, 1)[0];
+  else { id = s.st[src.z].id; s.st[src.z] = null; }
+  const fx = CARDS[id].fx;
+  log(`${s.name} activates ${CARDS[id].n}.`);
+  D.flash = id;
+  if (fx.k === 'fuse') {
+    const opt = fusionOptions(s).find(o => o.id === fusionId);
+    s.gy.push(id);
+    if (!opt) return;
+    const handIdx = opt.mats.filter(x => x.h !== undefined).map(x => x.h).sort((a, b) => b - a);
+    const names = opt.mats.map(x => x.m ? nm(x.m) : CARDS[s.hand[x.h]].n);
+    handIdx.forEach(i => s.gy.push(s.hand.splice(i, 1)[0]));
+    opt.mats.filter(x => x.m).forEach(x => toGY(x.m));
+    s.extra.splice(s.extra.indexOf(fusionId), 1);
+    log(`${names.map(n => n.split(',')[0]).join(' and ')} fuse together!`);
+    const m = place(s, fusionId, 'atk', false);
+    log(`${s.name} Fusion Summons ${nm(m)}!`);
+    await afterSummon(s, m);
+    return;
   }
-  if (!ts.length) return false;
-  if (fx.k === 'buff') return ts.sort((a, b) => b.p - a.p)[0];
-  if (fx.k === 'destroy') return ts.sort((a, b) => val(b) - val(a))[0];
-  const n = fx.n;
-  if (ts.includes(foe) && foe.hp <= n) return foe;
-  const kill = ts.filter(t => !isFace(t) && t.h <= n).sort((a, b) => val(b) - val(a))[0];
-  if (kill) return kill;
-  if (ts.includes(foe)) return foe;
-  return ts.filter(t => !isFace(t)).sort((a, b) => val(b) - val(a))[0];
+  resolve(s, fx, tgt);
+  s.gy.push(id);
+}
+
+async function declareAttack(s, m, tgt) {
+  const foe = foeOf(s), d = D;
+  m.attacked = true;
+  log(tgt ? `${nm(m)} attacks ${tgt.down ? 'a face-down monster' : nm(tgt)}.` : `${nm(m)} attacks ${foe.name} directly!`);
+  D.atk = { a: m.u, t: tgt ? tgt.u : foe.k }; renderDuel(); await wait(500); chk(d);
+  const r = await respond(s, 'attack', { m, tgt });
+  D.atk = null;
+  if (r === 'halt') { log('The attack is stopped and the Battle Phase ends.'); D.battleOver = true; return; }
+  if (r === 'snare') { destroy(m); return; }
+  if (!tgt) { damage(foe, m.atk); return; }
+  if (!foe.mz.includes(tgt)) return;
+  if (tgt.down) {
+    tgt.down = false; log(`${nm(tgt)} is flipped face-up (DEF ${tgt.def}).`);
+    if (CARDS[tgt.id].flip) resolve(foe, CARDS[tgt.id].flip);
+  }
+  if (tgt.pos === 'atk') {
+    if (m.atk > tgt.atk) { destroy(tgt); damage(foe, m.atk - tgt.atk); }
+    else if (m.atk < tgt.atk) { destroy(m); damage(s, tgt.atk - m.atk); }
+    else { log('Equal ATK: both monsters are destroyed.'); destroy(m); destroy(tgt); }
+  } else {
+    if (m.atk > tgt.def) { destroy(tgt); if ((CARDS[m.id].kw || []).includes('pierce')) damage(foe, m.atk - tgt.def); }
+    else if (m.atk < tgt.def) damage(s, tgt.def - m.atk);
+    else log('The attack is blocked.');
+  }
+}
+
+async function runTurn(k) {
+  const d = D, s = D[k];
+  D.turn = k; D.turnNo++; D.sel = null; D.battleOver = false; D.busy = true;
+  s.normal = false;
+  mons(s).forEach(m => { m.attacked = false; m.moved = false; });
+  D.phase = 'draw';
+  if (D.turnNo === 1) log(`${s.name} goes first and skips the draw.`);
+  else if (!s.deck.length) { log(`${s.name} has no cards left to draw. Deck out!`); D.deckOut = k; checkWin(); renderDuel(); return; }
+  else { s.hand.push(s.deck.pop()); log(`${s.name} draws a card.`); }
+  renderDuel(); await wait(400); chk(d);
+  D.phase = 'standby'; renderDuel(); await wait(250); chk(d);
+  D.phase = 'main1';
+  if (k === 'e') return ai();
+  D.busy = false; renderDuel();
+}
+
+async function endTurn() {
+  const d = D, s = D[D.turn];
+  D.phase = 'end'; D.sel = null; D.busy = true;
+  while (s.hand.length > 6) {
+    const i = s.hand.map((id, i) => ({ i, v: isMon(id) ? CARDS[id].atk : 1000 })).sort((a, b) => a.v - b.v)[0].i;
+    log(`${s.name} discards ${s.k === 'p' ? CARDS[s.hand[i]].n : 'a card'} for the hand limit.`);
+    s.gy.push(s.hand.splice(i, 1)[0]);
+  }
+  renderDuel(); await wait(300); chk(d);
+  if (!D.over) await runTurn(D.turn === 'p' ? 'e' : 'p');
+}
+
+/* ---------- Opponent AI ---------- */
+
+const bestAtk = s => Math.max(0, ...mons(s).filter(m => !m.down).map(m => m.atk));
+const sloppy = () => Math.random() > D.o.skill;
+
+function aiTrap(opts, ev, data) {
+  if (Math.random() > D.o.skill + .3) return null;
+  const by = k => opts.find(o => CARDS[o.t.id].fx.k === k);
+  if (ev === 'summon') return data.m.atk >= 1500 ? by('pitfall') : null;
+  const { m, tgt } = data;
+  const wins = !tgt ? m.atk >= 1000 : tgt.pos === 'atk' && !tgt.down ? m.atk > tgt.atk : m.atk > (tgt.down ? 1500 : tgt.def) || m.atk >= 2000;
+  if (!wins) return null;
+  return by('snare') || by('halt');
+}
+
+function aiSpellPick(s) {
+  const foe = foeOf(s);
+  for (let i = 0; i < s.hand.length; i++) {
+    const id = s.hand[i], c = CARDS[id];
+    if (c.ty !== 'spell' || !spellOk(s, id, true)) continue;
+    const fx = c.fx, ts = targetsFor(s, fx);
+    if (fx.k === 'dmg' || fx.k === 'siphon') return { i };
+    if (fx.k === 'heal' && s.lp <= s.lp0 - 1000) return { i };
+    if (fx.k === 'draw' && s.hand.length <= 5 && s.deck.length > 4) return { i };
+    if (fx.k === 'atkUp' && ts.length) { const t = ts.filter(m => m.pos === 'atk').sort((a, b) => b.atk - a.atk)[0]; if (t) return { i, t }; }
+    if (fx.k === 'atkDown' && ts.length) { const t = ts.sort((a, b) => b.atk - a.atk)[0]; if (t.atk >= bestAtk(s) || t.atk >= 1800) return { i, t }; }
+    if (fx.k === 'destroy' && ts.length) return { i, t: ts.sort((a, b) => b.atk - a.atk)[0] };
+  }
+  return null;
+}
+
+function aiSummonPick(s) {
+  const foe = foeOf(s), threat = bestAtk(foe);
+  const mine = mons(s).sort((a, b) => a.atk - b.atk);
+  let best = null;
+  s.hand.forEach((id, i) => {
+    const c = CARDS[id];
+    if (c.ty !== 'mon') return;
+    const need = tributesFor(c.lv);
+    if (need > mine.length || (!need && freeZ(s.mz) < 0)) return;
+    const tribs = mine.slice(0, need);
+    if (need && c.atk < Math.max(...tribs.map(t => t.atk)) + 600) return;
+    if (!best || c.atk > CARDS[s.hand[best.i]].atk) best = { i, tribs };
+  });
+  if (!best) return null;
+  const c = CARDS[s.hand[best.i]];
+  best.set = sloppy() ? Math.random() < .5 : (c.atk < threat || c.def > c.atk + 400);
+  return best;
+}
+
+function aiAttackTarget(m) {
+  const foe = D.p, ts = mons(foe);
+  if (!ts.length) return null;
+  if (sloppy()) return Math.random() < .5 ? ts[Math.floor(Math.random() * ts.length)] : false;
+  const beats = t => t.down ? m.atk > 1500 : t.pos === 'atk' ? m.atk > t.atk : m.atk > t.def;
+  const t = ts.filter(beats).sort((a, b) => (b.down ? 1500 : b.atk) - (a.down ? 1500 : a.atk))[0];
+  return t || false;
 }
 
 async function ai() {
-  const s = D.e, foe = D.p;
+  const d = D, s = D.e;
   D.busy = true; renderDuel();
-  await wait(700);
-  // Play cards, most expensive first.
-  for (let guard = 0; guard < 12 && !D.over; guard++) {
-    const opts = s.hand.map((id, i) => ({ id, i })).filter(o => canPlay(s, o.id)).sort((a, b) => CARDS[b.id].c - CARDS[a.id].c);
-    let done = false;
-    for (const o of opts) {
-      const c = CARDS[o.id];
-      if (c.ty === 'fam') { playCard(s, o.i); done = true; break; }
-      const t = aiTarget(s, o.id);
-      if (t === false) continue;
-      c.fx.k === 'fuse' ? playCard(s, o.i, null, t) : playCard(s, o.i, t);
-      done = true; break;
+  try {
+    await wait(600); chk(d);
+    // Main Phase 1: spells
+    for (let g = 0; g < 6 && !D.over; g++) {
+      const p = aiSpellPick(s); if (!p) break;
+      await activate(s, { h: p.i }, p.t); renderDuel(); await wait(800); chk(d);
+      if (sloppy()) break;
     }
-    if (!done) break;
-    renderDuel(); await wait(800);
-    if (Math.random() > D.o.skill) break; // weaker opponents stop playing cards early
-  }
-  // Attack.
-  for (const f of s.field.slice()) {
-    if (D.over) break;
-    if (!f.ready || f.h <= 0 || !s.field.includes(f)) continue;
-    const ts = attackTargets(s), face = ts.includes(foe);
-    const ready = s.field.filter(x => x.ready).reduce((a, x) => a + x.p, 0);
-    let t = null;
-    if (face && ready >= foe.hp) t = foe;
-    else {
-      const fams = ts.filter(x => !isFace(x));
-      t = fams.filter(x => f.p >= x.h && f.h > x.p).sort((a, b) => val(b) - val(a))[0]
-        || fams.filter(x => f.p >= x.h && val(x) >= val(f)).sort((a, b) => val(b) - val(a))[0]
-        || (face && (Math.random() < .6 + D.o.aggro * .4 || !fams.length) ? foe : null)
-        || (!face ? fams.filter(x => f.h > x.p)[0] : null);
+    // Flip face-down monsters that can fight
+    for (const m of mons(s)) if (m.down && m.turn < D.turnNo && m.atk > bestAtk(D.p) && !D.over) { await flipSummon(s, m); renderDuel(); await wait(700); chk(d); }
+    // Normal Summon or Set
+    const ns = !D.over && aiSummonPick(s);
+    if (ns) { await normalSummon(s, ns.i, ns.set, ns.tribs); renderDuel(); await wait(800); chk(d); }
+    // Set traps
+    for (let i = s.hand.length - 1; i >= 0; i--) if (CARDS[s.hand[i]].ty === 'trap' && freeZ(s.st) >= 0) { setST(s, i); renderDuel(); await wait(400); chk(d); }
+    // Battle Phase
+    if (D.turnNo > 1 && !D.over) {
+      D.phase = 'battle'; renderDuel(); await wait(500); chk(d);
+      for (const m of mons(s)) {
+        if (D.over || D.battleOver) break;
+        if (!s.mz.includes(m) || m.down || m.pos !== 'atk' || m.attacked) continue;
+        const t = aiAttackTarget(m);
+        if (t === false) continue;
+        await declareAttack(s, m, t); renderDuel(); await wait(700); chk(d);
+      }
     }
-    if (Math.random() > D.o.skill + .3) t = ts[Math.floor(Math.random() * ts.length)]; // occasional misplay
-    if (!t) continue;
-    D.atk = { a: f.u, t: isFace(t) ? 'p' : t.u }; renderDuel(); await wait(450);
-    D.atk = null; attack(f, t); renderDuel(); await wait(650);
-  }
-  D.busy = false;
-  if (!D.over) endTurn();
+    // Main Phase 2: defend weak monsters
+    if (!D.over) {
+      D.phase = 'main2';
+      const threat = bestAtk(D.p);
+      for (const m of mons(s)) if (!m.down && m.turn < D.turnNo && !m.moved && !m.attacked) {
+        if (m.pos === 'atk' && m.atk < threat && m.def > m.atk) changePos(m);
+        else if (m.pos === 'def' && m.atk > threat + 300) changePos(m);
+      }
+      renderDuel(); await wait(400); chk(d);
+      await endTurn();
+    }
+  } catch (e) { if (e !== ABORT) throw e; }
 }
 
 /* ---------- Duel UI ---------- */
 
 function legal() {
-  const s = D.sel; if (!s) return [];
-  if (s.m === 'atk') return attackTargets(D.p);
-  if (s.m === 'card') { const fx = CARDS[D.p.hand[s.i]].fx; return fx && CARDS[D.p.hand[s.i]].ty === 'spell' ? spellTargets(D.p, fx) || [] : []; }
+  const s = D.sel;
+  if (!s) return [];
+  if (s.m === 'trib') return mons(D.p);
+  if (s.m === 'tgt') return targetsFor(D.p, s.fx) || [];
+  if (s.m === 'atk') return mons(D.e).length ? mons(D.e) : [D.e];
   return [];
 }
 
 function heroBar(s) {
-  const tg = legal().includes(s) ? ' tg' : '';
-  const hitn = D.hits.filter(h => h.t === s.k).map(h => `<em class="${h.heal ? 'up' : ''}">${h.heal ? '+' : '-'}${h.n}</em>`).join('');
-  return `<div class="hero ${s.k}${tg}${D.atk && D.atk.t === s.k ? ' aimed' : ''}${hitn ? ' shake' : ''}" data-a="face" data-k="${s.k}">
+  const L = legal(), tg = L.includes(s) ? ' tg' : '';
+  const hits = D.hits.filter(h => h.key === s.k).map(h => `<em class="${h.up ? 'up' : ''}">${h.up ? '+' : '-'}${h.n}</em>`).join('');
+  return `<div class="hero ${s.k}${tg}${D.atk && D.atk.t === s.k ? ' aimed' : ''}${hits && !D.hits.find(h => h.key === s.k).up ? ' shake' : ''}" data-a="face" data-k="${s.k}">
     ${portrait(s.ch)}<div class="hi"><strong>${esc(s.name)}</strong>
-    <div class="bar"><i style="width:${Math.max(0, s.hp) / Math.max(s.max, s.hp) * 100}%"></i><span>${Math.max(0, s.hp)} Vigor</span></div>
-    <div class="mana">${Array.from({ length: 8 }, (_, i) => `<b class="${i < s.mana ? 'on' : i < s.cap ? 'used' : ''}"></b>`).join('')}<span>${s.mana}/${s.cap}</span></div></div>
-    <div class="cnt"><span>Hand ${s.hand.length}</span><span>Deck ${s.deck.length}</span></div>${hitn}</div>`;
+    <div class="bar"><i style="width:${Math.min(100, s.lp / s.lp0 * 100)}%"></i><span>LP ${s.lp}</span></div></div>
+    <div class="cnt"><span>Hand ${s.hand.length}</span><span>Deck ${s.deck.length}</span><span>Grave ${s.gy.length}</span>${s.k === 'p' ? `<span>Extra ${s.extra.length}</span>` : ''}</div>${hits}</div>`;
 }
 
-function fieldRow(s) {
+function monRow(s) {
   const L = legal(), mine = s.k === 'p';
-  const cards = s.field.map(f => {
-    const cls = [L.includes(f) ? 'tg' : '', mine && f.ready && D.turn === 'p' && !D.busy ? 'ready' : '',
-      D.sel && D.sel.u === f.u ? 'sel' : '', D.atk && (D.atk.a === f.u || D.atk.t === f.u) ? 'aimed' : '',
-      D.hits.some(h => h.t === f.u && !h.heal) ? 'shake' : ''].join(' ');
-    const hitn = D.hits.filter(h => h.t === f.u).map(h => `<em class="${h.heal ? 'up' : ''}">${h.heal ? '+' : '-'}${h.n}</em>`).join('');
-    return `<div class="fslot">${cardHTML(f.id, { f, cls, attr: `data-a="fam" data-u="${f.u}"` })}${hitn}</div>`;
-  }).join('');
-  const empty = Array.from({ length: 5 - s.field.length }, () => '<div class="fslot empty"></div>').join('');
-  return `<div class="field ${s.k}">${cards}${empty}</div>`;
+  return `<div class="zones mon ${s.k}">${s.mz.map((m, i) => {
+    if (!m) return '<div class="z"></div>';
+    const picked = D.sel && D.sel.m === 'trib' && D.sel.picks.includes(m.u);
+    const canAtk = mine && D.turn === 'p' && D.phase === 'battle' && !D.busy && !m.down && m.pos === 'atk' && !m.attacked && !D.battleOver;
+    const cls = [m.pos === 'def' ? 'def' : '', L.includes(m) ? 'tg' : '', canAtk ? 'ready' : '', picked || (D.sel && D.sel.u === m.u) ? 'sel' : '',
+      D.atk && (D.atk.a === m.u || D.atk.t === m.u) ? 'aimed' : '', D.hits.some(h => h.key === m.u && !h.up) ? 'shake' : ''].filter(Boolean).join(' ');
+    const attr = `data-a="mon" data-u="${m.u}"`;
+    const hits = D.hits.filter(h => h.key === m.u).map(h => `<em class="${h.up ? 'up' : ''}">${h.n === 'X' ? 'Destroyed' : (h.up ? '+' : '-') + h.n}</em>`).join('');
+    return `<div class="z">${m.down ? backHTML({ cls, attr, peek: mine ? m.id : null }) : cardHTML(m.id, { m, cls, attr })}${hits}</div>`;
+  }).join('')}</div>`;
 }
+
+function stRow(s) {
+  const mine = s.k === 'p';
+  return `<div class="zones st ${s.k}">${s.st.map((c, i) => c
+    ? `<div class="z">${backHTML({ cls: 'set' + (D.sel && D.sel.m === 'st' && D.sel.z === i && mine ? ' sel' : ''), attr: `data-a="st" data-k="${s.k}" data-z="${i}"`, peek: mine ? c.id : null })}</div>`
+    : '<div class="z"></div>').join('')}</div>`;
+}
+
+const myMain = () => D.turn === 'p' && !D.busy && !D.over && !D.prompt && (D.phase === 'main1' || D.phase === 'main2');
+const btn = (a, t, hot, extra = '') => `<button class="go sm${hot ? ' hot' : ''}" data-a="${a}" ${extra}>${esc(t)}</button>`;
 
 function detail() {
-  const s = D.sel;
-  if (!s) return `<p class="hint">${D.turn === 'p' ? 'Tap a card in your hand to play it, or a ready familiar to attack.' : `${esc(D.e.name)} is thinking...`}</p>`;
-  if (s.m === 'atk') { const f = D.p.field.find(x => x.u === s.u); return `<p class="hint">Choose a target for ${esc(CARDS[f.id].n)}.${attackTargets(D.p).some(t => !isFace(t) && t.kw.includes('ward')) ? ' A Ward familiar must be attacked first.' : ''}</p><button class="go sm" data-a="cancel">Cancel</button>`; }
-  if (s.m === 'look') return `<div class="look">${cardHTML(s.id, { full: 1, cls: 'big' })}<button class="go sm" data-a="cancel">Close</button></div>`;
-  const id = D.p.hand[s.i], c = CARDS[id], ok = canPlay(D.p, id) && D.turn === 'p' && !D.busy;
-  let act = '';
-  if (c.fx && c.fx.k === 'fuse' && ok) act = fusionOptions(D.p).map((o, j) => `<button class="go sm hot" data-a="fuse" data-j="${j}">Fuse: ${esc(CARDS[o.id].n)}</button>`).join('');
-  else if (c.ty === 'spell' && spellTargets(D.p, c.fx)) act = ok ? '<p class="hint">Tap a glowing target.</p>' : '';
-  else if (ok) act = `<button class="go sm hot" data-a="play">${c.ty === 'fam' ? 'Summon' : 'Cast'}</button>`;
-  const why = ok ? '' : `<p class="hint">${c.c > D.p.mana ? 'Not enough mana.' : c.ty === 'fam' ? 'Your field is full.' : c.fx.k === 'fuse' ? 'Needs two Vanguards on your field that form a recipe.' : 'No valid targets.'}</p>`;
-  return `<div class="look">${cardHTML(id, { full: 1, cls: 'big' })}<div class="acts">${act}${why}<button class="go sm" data-a="cancel">Cancel</button></div></div>`;
+  const s = D.sel, P = D.p;
+  if (D.prompt) {
+    return `<div class="prompt"><p><b>${esc(D.prompt.text)}</b> Activate a Trap?</p>
+      <div class="acts row">${D.prompt.opts.map((o, j) => btn('trap', 'Activate ' + CARDS[o.t.id].n, 1, `data-j="${j}"`)).join('')}${btn('notrap', 'Don\'t activate')}</div></div>`;
+  }
+  if (!s) {
+    let h = D.turn !== 'p' ? `${D.e.name} is taking their turn.` : D.busy ? '' :
+      D.phase === 'battle' ? 'Battle Phase: tap a glowing monster to attack.' :
+      `${D.phase === 'main1' ? 'Main Phase 1' : 'Main Phase 2'}: tap a card in your hand to summon, set or activate it.${P.normal ? ' You have used your Normal Summon this turn.' : ''}`;
+    return `<p class="hint">${esc(h)}</p>`;
+  }
+  if (s.m === 'trib') { const need = tributesFor(CARDS[P.hand[s.i]].lv); return `<p class="hint">Choose ${need} monster${need > 1 ? 's' : ''} to tribute (${s.picks.length}/${need}).</p>${btn('cancel', 'Cancel')}`; }
+  if (s.m === 'tgt') return `<p class="hint">Choose a target for ${esc(CARDS[s.id].n)}.</p>${btn('cancel', 'Cancel')}`;
+  if (s.m === 'atk') {
+    const m = findMon(s.u);
+    return `<p class="hint">Choose what ${esc(nm(m))} (ATK ${m.atk}) attacks.</p><div class="acts row">${mons(D.e).length ? '' : btn('direct', 'Attack directly', 1)}${btn('cancel', 'Cancel')}</div>`;
+  }
+  let id, acts = [];
+  if (s.m === 'look') {
+    if (s.down) return `<div class="look">${backHTML({ cls: 'big' })}<div class="acts"><p class="hint">A face-down card.</p>${btn('cancel', 'Close')}</div></div>`;
+    id = s.id;
+  }
+  if (s.m === 'hand') {
+    id = P.hand[s.i]; const c = CARDS[id];
+    if (myMain()) {
+      if (c.ty === 'mon' && !P.normal) {
+        const need = tributesFor(c.lv);
+        if (mons(P).length >= need && (need || freeZ(P.mz) >= 0)) acts.push(btn('summon', need ? `Tribute Summon (${need})` : 'Normal Summon', 1), btn('setmon', need ? `Tribute Set (${need})` : 'Set'));
+        else acts.push(`<p class="hint">Needs ${need} monster${need > 1 ? 's' : ''} on your field to tribute.</p>`);
+      } else if (c.ty === 'mon') acts.push('<p class="hint">You already used your Normal Summon this turn.</p>');
+      if (c.ty === 'spell') {
+        if (c.fx.k === 'fuse') acts.push(...fusionOptions(P, s.i).filter(() => freeZ(P.st) >= 0).map(o => btn('fuse', 'Fuse: ' + CARDS[o.id].n, 1, `data-f="${o.id}"`)));
+        else if (spellOk(P, id, true)) acts.push(btn('act', 'Activate', 1));
+        if (!spellOk(P, id, true)) acts.push(`<p class="hint">${c.fx.k === 'fuse' ? 'You need both materials of a recipe in your hand or on your field.' : 'Can\'t be activated right now.'}</p>`);
+      }
+      if ((c.ty === 'spell' || c.ty === 'trap') && freeZ(P.st) >= 0) acts.push(btn('setst', 'Set'));
+    } else if (c.ty === 'mon' && D.turn === 'p' && D.phase === 'battle') acts.push('<p class="hint">Monsters can be summoned in Main Phase 1 or 2.</p>');
+  }
+  if (s.m === 'mon') {
+    const m = findMon(s.u); id = m.id;
+    if (m.o === 'p' && D.turn === 'p' && !D.busy) {
+      if (D.phase === 'battle' && !m.down && m.pos === 'atk' && !m.attacked && !D.battleOver) acts.push(btn('attack', 'Attack', 1));
+      if (myMain() && m.down && m.turn < D.turnNo && !m.moved) acts.push(btn('flip', 'Flip Summon', 1));
+      if (myMain() && !m.down && m.turn < D.turnNo && !m.moved && !m.attacked) acts.push(btn('pos', m.pos === 'atk' ? 'Change to Defense' : 'Change to Attack'));
+      if (myMain() && !m.down && m.turn === D.turnNo) acts.push('<p class="hint">Summoned this turn: its position can\'t change yet.</p>');
+    }
+    if (m.down && m.o === 'e') return `<div class="look">${backHTML({ cls: 'big' })}<div class="acts"><p class="hint">A face-down Defense Position monster.</p>${btn('cancel', 'Close')}</div></div>`;
+  }
+  if (s.m === 'st') {
+    id = P.st[s.z].id; const c = CARDS[id];
+    if (c.ty === 'spell' && myMain() && (c.fx.k !== 'fuse' ? spellOk(P, id, false) : true)) {
+      if (c.fx.k === 'fuse') acts.push(...fusionOptions(P).map(o => btn('fuse', 'Fuse: ' + CARDS[o.id].n, 1, `data-f="${o.id}"`)));
+      else acts.push(btn('actst', 'Activate', 1));
+    }
+    if (c.ty === 'trap') acts.push(`<p class="hint">${P.st[s.z].turn < D.turnNo ? 'Ready. You will be asked to activate it when its trigger happens.' : 'Set this turn: it can be activated from your opponent\'s next turn.'}</p>`);
+  }
+  return `<div class="look">${cardHTML(id, { full: 1, cls: 'big', m: s.m === 'mon' ? findMon(s.u) : null })}<div class="acts">${acts.join('')}${btn('cancel', 'Close')}</div></div>`;
 }
 
 function renderDuel() {
   if (!D) return;
-  const myTurn = D.turn === 'p' && !D.busy && !D.over;
+  const mine = D.turn === 'p' && !D.busy && !D.over && !D.prompt;
+  let ctl = '';
+  if (mine && D.phase === 'main1') ctl = btn('bp', 'Battle Phase', 1, D.turnNo === 1 ? 'disabled title="The first player can\'t attack on turn 1"' : '') + btn('end', 'End Turn');
+  else if (mine && D.phase === 'battle') ctl = btn('m2', 'Main Phase 2', 1) + btn('end', 'End Turn');
+  else if (mine) ctl = btn('end', 'End Turn', 1);
+  else ctl = `<button class="go sm" disabled>${D.turn === 'p' ? 'Resolving...' : 'Opponent\'s turn'}</button>`;
+  const fl = D.flash ? `<div class="flash">${cardHTML(D.flash, { cls: 'big' })}</div>` : '';
   app.innerHTML = `${topbar('Duel · ' + D.e.name)}
   <main class="duel">
-    ${heroBar(D.e)}
-    ${fieldRow(D.e)}
+    ${heroBar(D.e)}${stRow(D.e)}${monRow(D.e)}
     <section class="mid">
+      <div class="phases">${PH.map(([k, t]) => `<span class="${D.phase === k ? 'on' : ''}">${t}</span>`).join('')}<b>${D.turn === 'p' ? 'Your turn' : esc(D.e.name) + '\'s turn'} · ${D.turnNo}</b></div>
       <div class="info">${detail()}</div>
-      <div class="side"><ol class="log">${D.log.slice(-3).map(l => `<li>${esc(l)}</li>`).join('')}</ol>
-      <button class="go endt${myTurn ? ' hot' : ''}" data-a="end" ${myTurn ? '' : 'disabled'}>${myTurn ? 'End turn' : 'Enemy turn'}</button></div>
+      <div class="side"><ol class="log">${D.log.slice(-3).map(l => `<li>${esc(l)}</li>`).join('')}</ol><div class="acts row">${ctl}</div></div>
     </section>
-    ${fieldRow(D.p)}
-    ${heroBar(D.p)}
-    <div class="hand">${D.p.hand.map((id, i) => cardHTML(id, { cls: (canPlay(D.p, id) && myTurn ? 'can' : '') + (D.sel && D.sel.i === i && D.sel.m === 'card' ? ' sel' : ''), attr: `data-a="hand" data-i="${i}" tabindex="0" role="button"` })).join('')}</div>
+    ${monRow(D.p)}${stRow(D.p)}${heroBar(D.p)}
+    <div class="hand">${D.p.hand.map((id, i) => cardHTML(id, { cls: (D.sel && D.sel.m === 'hand' && D.sel.i === i ? 'sel' : '') + (handPlayable(id, i) ? ' can' : ''), attr: `data-a="hand" data-i="${i}" tabindex="0" role="button"` })).join('')}</div>
+    ${fl}
   </main>`;
-  if (D.hits.length) { D.hits = []; }
+  D.hits = []; D.flash = null;
+}
+
+function handPlayable(id, i) {
+  if (!myMain()) return false;
+  const c = CARDS[id], P = D.p;
+  if (c.ty === 'mon') { const need = tributesFor(c.lv); return !P.normal && mons(P).length >= need && (need || freeZ(P.mz) >= 0); }
+  if (c.ty === 'fus') return false;
+  return freeZ(P.st) >= 0;
+}
+
+async function doAct(fn) {
+  const d = D;
+  d.busy = true; d.sel = null; renderDuel();
+  try { await fn(); } catch (e) { if (e !== ABORT) throw e; return; }
+  if (D === d && !d.over) { d.busy = false; renderDuel(); }
 }
 
 function duelAct(a, el) {
   if (D.over) return;
-  const my = D.turn === 'p' && !D.busy;
-  if (a === 'cancel') { D.sel = null; return renderDuel(); }
-  if (a === 'hand') {
-    const i = +el.dataset.i;
-    if (D.sel && D.sel.m === 'card' && D.sel.i === i) {
-      const c = CARDS[D.p.hand[i]];
-      if (my && canPlay(D.p, D.p.hand[i]) && (c.ty === 'fam' || !spellTargets(D.p, c.fx)) && c.fx?.k !== 'fuse') { D.sel = null; playCard(D.p, i); }
-      else D.sel = null;
-    } else D.sel = { m: 'card', i };
-    return renderDuel();
-  }
-  if (!my) {
-    if (a === 'fam') { const f = [...D.p.field, ...D.e.field].find(x => x.u === +el.dataset.u); if (f) { D.sel = { m: 'look', id: f.id }; renderDuel(); } }
+  const P = D.p, s = D.sel;
+  if (a === 'trap' || a === 'notrap') {
+    if (!D.prompt) return;
+    const p = D.prompt; D.prompt = null;
+    p.res(a === 'trap' ? p.opts[+el.dataset.j] : null);
     return;
   }
-  if (a === 'end') return endTurn();
-  if (a === 'play') { const i = D.sel.i; D.sel = null; playCard(D.p, i); return renderDuel(); }
-  if (a === 'fuse') { const i = D.sel.i, o = fusionOptions(D.p)[+el.dataset.j]; D.sel = null; playCard(D.p, i, null, o); return renderDuel(); }
-  if (a === 'fam' || a === 'face') {
-    const t = a === 'face' ? D[el.dataset.k] : [...D.p.field, ...D.e.field].find(x => x.u === +el.dataset.u);
-    if (!t) return;
-    if (D.sel && legal().includes(t)) {
-      const s = D.sel; D.sel = null;
-      if (s.m === 'atk') attack(D.p.field.find(x => x.u === s.u), t);
-      else playCard(D.p, s.i, t);
+  if (a === 'cancel') { D.sel = null; return renderDuel(); }
+  const mine = D.turn === 'p' && !D.busy && !D.prompt;
+  if (a === 'hand') { D.sel = s && s.m === 'hand' && s.i === +el.dataset.i ? null : { m: 'hand', i: +el.dataset.i }; return renderDuel(); }
+  if (a === 'mon') {
+    const m = findMon(+el.dataset.u); if (!m) return;
+    if (mine && s && s.m === 'trib' && m.o === 'p') {
+      const id = P.hand[s.i], need = tributesFor(CARDS[id].lv);
+      s.picks = s.picks.includes(m.u) ? s.picks.filter(u => u !== m.u) : [...s.picks, m.u];
+      if (s.picks.length === need) { const tribs = s.picks.map(findMon); return doAct(() => normalSummon(P, s.i, s.set, tribs)); }
       return renderDuel();
     }
-    if (a === 'fam' && t.o === 'p' && t.ready) { D.sel = D.sel && D.sel.u === t.u ? null : { m: 'atk', u: t.u }; return renderDuel(); }
-    if (a === 'fam') { D.sel = { m: 'look', id: t.id }; return renderDuel(); }
+    if (mine && s && s.m === 'tgt' && legal().includes(m)) return doAct(() => activate(P, s.src, m));
+    if (mine && s && s.m === 'atk' && m.o === 'e') { const att = findMon(s.u); return doAct(() => declareAttack(P, att, m)); }
+    D.sel = m.o === 'p' ? { m: 'mon', u: m.u } : m.down ? { m: 'look', down: 1 } : { m: 'look', id: m.id };
+    if (m.o === 'p' && mine && D.phase === 'battle' && !m.down && m.pos === 'atk' && !m.attacked && !D.battleOver) D.sel = { m: 'atk', u: m.u };
+    return renderDuel();
   }
+  if (a === 'face') {
+    if (mine && s && s.m === 'atk' && el.dataset.k === 'e' && !mons(D.e).length) { const att = findMon(s.u); return doAct(() => declareAttack(P, att, null)); }
+    return;
+  }
+  if (a === 'st') {
+    const z = +el.dataset.z;
+    D.sel = el.dataset.k === 'p' ? { m: 'st', z } : { m: 'look', down: 1 };
+    return renderDuel();
+  }
+  if (!mine) return;
+  if (a === 'bp') { D.phase = 'battle'; D.sel = null; return renderDuel(); }
+  if (a === 'm2') { D.phase = 'main2'; D.sel = null; return renderDuel(); }
+  if (a === 'end') { D.sel = null; return endTurn().catch(e => { if (e !== ABORT) throw e; }); }
+  if (a === 'summon' || a === 'setmon') {
+    const id = P.hand[s.i], need = tributesFor(CARDS[id].lv), set = a === 'setmon';
+    if (!need) return doAct(() => normalSummon(P, s.i, set, []));
+    D.sel = { m: 'trib', i: s.i, set, picks: [] }; return renderDuel();
+  }
+  if (a === 'setst') { setST(P, s.i); D.sel = null; return renderDuel(); }
+  if (a === 'act' || a === 'actst') {
+    const src = a === 'act' ? { h: s.i } : { z: s.z }, id = a === 'act' ? P.hand[s.i] : P.st[s.z].id, fx = CARDS[id].fx;
+    if (targetsFor(P, fx)) { D.sel = { m: 'tgt', src, fx, id }; return renderDuel(); }
+    return doAct(() => activate(P, src));
+  }
+  if (a === 'fuse') { const src = s.m === 'hand' ? { h: s.i } : { z: s.z }; return doAct(() => activate(P, src, null, el.dataset.f)); }
+  if (a === 'flip') { const m = findMon(s.u); return doAct(() => flipSummon(P, m)); }
+  if (a === 'pos') { changePos(findMon(s.u)); D.sel = null; return renderDuel(); }
+  if (a === 'attack') { D.sel = { m: 'atk', u: s.u }; return renderDuel(); }
+  if (a === 'direct') { const att = findMon(s.u); return doAct(() => declareAttack(P, att, null)); }
 }
 
 function finish(win) {
@@ -601,12 +835,12 @@ function finish(win) {
   renderDuel();
   const ov = document.createElement('div');
   ov.className = 'ov result ' + (win ? 'win' : 'lose');
-  ov.innerHTML = `<div class="panel"><h2>${win ? 'Victory' : 'Defeat'}</h2>
-    <p>${win ? `${esc(D.e.name)} falls. The story moves on.` : `${esc(D.e.name)} wins this one. The story will remember.`}</p>
-    <button class="go hot" data-a="after">Continue the story</button></div>`;
+  ov.innerHTML = `<div class="panel"><h2>${win ? 'You win!' : 'You lose'}</h2>
+    <p>${win ? `${esc(D.e.name)}'s Life Points hit zero. The story moves on.` : `${esc(D.e.name)} wins this duel. The story will remember.`}</p>
+    <button class="go hot">Continue the story</button></div>`;
   document.body.appendChild(ov);
-  ov.querySelector('button').focus();
-  ov.querySelector('button').onclick = () => { ov.remove(); D = null; G.done[next] = 0; enter(next); };
+  const b = ov.querySelector('button'); b.focus();
+  b.onclick = () => { ov.remove(); D.dead = true; D = null; G.done[next] = 0; enter(next); };
 }
 
 /* ---------- Events ---------- */
@@ -619,7 +853,7 @@ document.addEventListener('click', e => {
   if (a === 'deck') return showDeck();
   if (a === 'title') { closeOverlay(); return renderTitle(); }
   if (a === 'new') return newGame($('#nm').value);
-  if (a === 'cont-save') { G = load(); G.name = ($('#nm').value || G.name).trim().slice(0, 16) || G.name; return renderStory(); }
+  if (a === 'cont-save') { G = migrate(load()); G.name = ($('#nm').value || G.name).trim().slice(0, 16) || G.name; return renderStory(); }
   if (a === 'retry') { G.done.ch5 = 0; return enter('ch5'); }
   if (D) return duelAct(a, el);
   if (G) storyAct(a, el);
@@ -630,6 +864,6 @@ document.addEventListener('keydown', e => {
 });
 
 window.claude?.hot?.snapshot?.(() => G);
-const boot = data => { if (data && data.scene && SCENES[data.scene]) { G = data; renderStory(); } else renderTitle(); };
+const boot = data => { if (data && data.scene && SCENES[data.scene]) { G = migrate(data); renderStory(); } else renderTitle(); };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
 }

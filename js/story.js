@@ -206,16 +206,16 @@ const SCENES = {
       ['morrow', 'Ah, {name}. Right on time. You have been such an excellent battery.'],
       ['morrow', 'Every duel fought on this island feeds the Hollow Crown sleeping below. Win enough, and its wearer commands every card in the world.'],
       ['morrow', 'Your friend\'s spark was delicious. I can feel it in my deck.', has('pipTaken')],
-      ['nar', 'Pip floats in a cage of shadow behind him, eyes closed. (Morrow starts with 5 extra Vigor.)', has('pipTaken')],
-      ['pip', 'Not this time, Professor! {name}, take my strength! (You start with 5 extra Vigor.)', not('pipTaken')],
-      ['corin', 'The Hale family has a debt to settle with the Circle. (Morrow starts with 3 less Vigor.)', has('corinRespect')],
+      ['nar', 'Pip floats in a cage of shadow behind him, eyes closed. (Morrow starts with 1000 extra Life Points.)', has('pipTaken')],
+      ['pip', 'Not this time, Professor! {name}, take my strength! (You start with 1000 extra Life Points.)', not('pipTaken')],
+      ['corin', 'The Hale family has a debt to settle with the Circle. (Morrow starts with 1000 fewer Life Points.)', has('corinRespect')],
       ['mira', 'The champion doesn\'t duel alone. (You start with an extra card.)', has('champion')],
       ['morrow', 'Enough. Let the Crown wake.']
     ],
     duel: f => ({
       opp: 'morrow', win: 'final_win', lose: 'end_bad',
-      pHp: 20 + (f.pipTaken ? 0 : 5),
-      eHp: 24 + (f.pipTaken ? 5 : 0) - (f.corinRespect ? 3 : 0),
+      pLp: 4000 + (f.pipTaken ? 0 : 1000),
+      eLp: 5000 + (f.pipTaken ? 1000 : 0) - (f.corinRespect ? 1000 : 0),
       pExtra: f.champion ? 1 : 0
     })
   },

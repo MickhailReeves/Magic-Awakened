@@ -1,4 +1,6 @@
 // Magic Awakened — cards, decks, characters and opponents.
+// Card rules follow the classic phase-based dueling game: monsters have a Level, ATK and DEF;
+// Spells and Traps go in the Spell & Trap zone; Fusion monsters live in the Extra Deck.
 
 const EL = {
   ember: { c: '#f0612e', d: '#6e1a0b', n: 'Ember' },
@@ -6,91 +8,87 @@ const EL = {
   stone: { c: '#b88a55', d: '#45301a', n: 'Stone' },
   storm: { c: '#ecd03a', d: '#544308', n: 'Storm' },
   shade: { c: '#9a5be0', d: '#26103f', n: 'Shade' },
-  light: { c: '#f4dc98', d: '#6e5618', n: 'Light' }
+  light: { c: '#f4dc98', d: '#6e5618', n: 'Light' },
+  spell: { c: '#22a88f', d: '#0b3b33', n: 'Spell' },
+  trap:  { c: '#c23a78', d: '#45102a', n: 'Trap' }
 };
 
-// ty: fam (familiar) | spell.  c: cost.  p/h: power/health.
-// fx: { k: dmg|heal|draw|buff|destroy|siphon, n, t: foe|fam|face|aoe|ally|self }
-// On a familiar, fx is a Burst: it fires when the familiar is summoned.
+// ty: mon | fus | spell | trap.  lv, atk, def for monsters.  v: Vanguard.
+// on: effect when the monster is summoned face-up.  flip: effect when flipped face-up.
+// kw: ['pierce'].  fx: Spell/Trap effect.
 const CARDS = {
-  // Vanguards: the player's hero archetype. tag 'v' marks a Vanguard.
-  blaze_v:      { n: 'Blaze Vanguard', el: 'ember', ty: 'fam', c: 2, p: 3, h: 2, v: 1 },
-  torrent_v:    { n: 'Torrent Vanguard', el: 'tide', ty: 'fam', c: 2, p: 2, h: 3, v: 1, kw: ['drain'] },
-  bedrock_v:    { n: 'Bedrock Vanguard', el: 'stone', ty: 'fam', c: 2, p: 1, h: 4, v: 1, kw: ['ward'] },
-  volt_v:       { n: 'Volt Vanguard', el: 'storm', ty: 'fam', c: 2, p: 2, h: 1, v: 1, kw: ['swift'], fx: { k: 'dmg', n: 1, t: 'face' } },
-  gleam_v:      { n: 'Gleam Vanguard', el: 'light', ty: 'fam', c: 2, p: 1, h: 3, v: 1, fx: { k: 'heal', n: 2, t: 'self' } },
-  zenith:       { n: 'Zenith, the Awakened Vanguard', el: 'light', ty: 'fam', c: 5, p: 5, h: 5, v: 1, ace: 1, fx: { k: 'draw', n: 1, t: 'self' } },
-  unity:        { n: 'Unity Fusion', el: 'light', ty: 'spell', c: 2, fx: { k: 'fuse' } },
-  vcall:        { n: 'Vanguard Call', el: 'light', ty: 'spell', c: 1, fx: { k: 'tutor' } },
-  resolve:      { n: 'Vanguard Resolve', el: 'light', ty: 'spell', c: 1, fx: { k: 'buff', p: 2, h: 2, t: 'ally' } },
-  // Fusion Vanguards: never in a deck; made by Unity Fusion from two Vanguards on your field.
-  magma_v:      { n: 'Magma Vanguard', el: 'ember', ty: 'fus', c: 4, p: 5, h: 6, v: 1, kw: ['ward'], fx: { k: 'dmg', n: 2, t: 'aoe' } },
-  plasma_v:     { n: 'Plasma Vanguard', el: 'storm', ty: 'fus', c: 4, p: 5, h: 3, v: 1, kw: ['swift'], fx: { k: 'dmg', n: 2, t: 'face' } },
-  steam_v:      { n: 'Steam Vanguard', el: 'tide', ty: 'fus', c: 4, p: 4, h: 5, v: 1, kw: ['drain'], fx: { k: 'draw', n: 1, t: 'self' } },
-  glacier_v:    { n: 'Glacier Vanguard', el: 'tide', ty: 'fus', c: 4, p: 3, h: 8, v: 1, kw: ['ward'], fx: { k: 'heal', n: 3, t: 'self' } },
-  squall_v:     { n: 'Squall Vanguard', el: 'storm', ty: 'fus', c: 4, p: 4, h: 4, v: 1, kw: ['swift', 'drain'] },
-  quake_v:      { n: 'Thunderquake Vanguard', el: 'stone', ty: 'fus', c: 4, p: 4, h: 6, v: 1, fx: { k: 'dmg', n: 2, t: 'aoe' } },
-  solar_v:      { n: 'Solar Vanguard', el: 'light', ty: 'fus', c: 4, p: 5, h: 5, v: 1, fx: { k: 'dmg', n: 3, t: 'face' } },
-  prism_v:      { n: 'Prism Vanguard', el: 'light', ty: 'fus', c: 4, p: 3, h: 6, v: 1, kw: ['ward', 'drain'] },
-  z_inferno:    { n: 'Zenith Inferno', el: 'ember', ty: 'fus', c: 7, p: 8, h: 7, v: 1, kw: ['swift'], fx: { k: 'dmg', n: 3, t: 'aoe' } },
-  z_tide:       { n: 'Zenith Tidebreaker', el: 'tide', ty: 'fus', c: 7, p: 7, h: 8, v: 1, kw: ['drain'], fx: { k: 'draw', n: 2, t: 'self' } },
-  z_terra:      { n: 'Zenith Bastion', el: 'stone', ty: 'fus', c: 7, p: 6, h: 10, v: 1, kw: ['ward'], fx: { k: 'heal', n: 5, t: 'self' } },
-  z_storm:      { n: 'Zenith Stormcrest', el: 'storm', ty: 'fus', c: 7, p: 7, h: 6, v: 1, kw: ['swift'], fx: { k: 'dmg', n: 4, t: 'face' } },
-  z_dawn:       { n: 'Zenith Radiance', el: 'light', ty: 'fus', c: 7, p: 7, h: 7, v: 1, kw: ['ward'], fx: { k: 'destroy', t: 'fam' } },
-  // Ember
-  cinder_imp:   { n: 'Cinder Imp', el: 'ember', ty: 'fam', c: 1, p: 1, h: 2 },
-  ember_fox:    { n: 'Ember Fox', el: 'ember', ty: 'fam', c: 1, p: 2, h: 1, kw: ['swift'] },
-  flarewing:    { n: 'Flarewing', el: 'ember', ty: 'fam', c: 3, p: 3, h: 2, kw: ['swift'] },
-  kiln_golem:   { n: 'Kiln Golem', el: 'ember', ty: 'fam', c: 3, p: 2, h: 5, kw: ['ward'] },
-  ember_drake:  { n: 'Ember Drake', el: 'ember', ty: 'fam', c: 5, p: 5, h: 5, fx: { k: 'dmg', n: 2, t: 'face' } },
-  phoenix:      { n: 'Phoenix Ascendant', el: 'ember', ty: 'fam', c: 7, p: 6, h: 6, kw: ['swift'], fx: { k: 'dmg', n: 2, t: 'aoe' } },
-  spark:        { n: 'Spark', el: 'ember', ty: 'spell', c: 1, fx: { k: 'dmg', n: 2, t: 'foe' } },
-  fireball:     { n: 'Fireball', el: 'ember', ty: 'spell', c: 4, fx: { k: 'dmg', n: 5, t: 'foe' } },
-  kindle:       { n: 'Kindle', el: 'ember', ty: 'spell', c: 1, fx: { k: 'buff', p: 2, h: 1, t: 'ally' } },
-  wildfire:     { n: 'Wildfire', el: 'ember', ty: 'spell', c: 4, fx: { k: 'dmg', n: 2, t: 'aoe' } },
-  // Tide
-  brook_sprite: { n: 'Brook Sprite', el: 'tide', ty: 'fam', c: 1, p: 1, h: 3 },
-  reef_guard:   { n: 'Reef Guardian', el: 'tide', ty: 'fam', c: 2, p: 1, h: 5, kw: ['ward'] },
-  tidecaller:   { n: 'Tidecaller', el: 'tide', ty: 'fam', c: 3, p: 2, h: 3, fx: { k: 'draw', n: 1, t: 'self' } },
-  mist_serpent: { n: 'Mist Serpent', el: 'tide', ty: 'fam', c: 4, p: 4, h: 3, kw: ['drain'] },
-  leviathan:    { n: 'Leviathan Calf', el: 'tide', ty: 'fam', c: 6, p: 5, h: 7, kw: ['ward'] },
-  frost_bind:   { n: 'Frost Bind', el: 'tide', ty: 'spell', c: 1, fx: { k: 'dmg', n: 3, t: 'fam' } },
-  undertow:     { n: 'Undertow', el: 'tide', ty: 'spell', c: 2, fx: { k: 'destroy', max: 3, t: 'fam' } },
-  rising_tide:  { n: 'Rising Tide', el: 'tide', ty: 'spell', c: 3, fx: { k: 'heal', n: 5, t: 'self' } },
-  // Stone
-  pebble_golem: { n: 'Pebble Golem', el: 'stone', ty: 'fam', c: 1, p: 1, h: 3, kw: ['ward'] },
-  quarry_boar:  { n: 'Quarry Boar', el: 'stone', ty: 'fam', c: 2, p: 3, h: 2 },
-  sentinel:     { n: 'Granite Sentinel', el: 'stone', ty: 'fam', c: 2, p: 2, h: 4, kw: ['ward'] },
-  mud_shaman:   { n: 'Mud Shaman', el: 'stone', ty: 'fam', c: 3, p: 2, h: 3, fx: { k: 'heal', n: 3, t: 'self' } },
-  titan:        { n: 'Bastion Titan', el: 'stone', ty: 'fam', c: 5, p: 3, h: 8, kw: ['ward'] },
-  rockslide:    { n: 'Rockslide', el: 'stone', ty: 'spell', c: 2, fx: { k: 'dmg', n: 3, t: 'foe' } },
-  avalanche:    { n: 'Avalanche', el: 'stone', ty: 'spell', c: 5, fx: { k: 'dmg', n: 3, t: 'aoe' } },
-  // Storm
-  static_wisp:  { n: 'Static Wisp', el: 'storm', ty: 'fam', c: 1, p: 1, h: 1, kw: ['swift'], fx: { k: 'dmg', n: 1, t: 'face' } },
-  lancer:       { n: 'Storm Lancer', el: 'storm', ty: 'fam', c: 2, p: 3, h: 1, kw: ['swift'] },
-  thunderhawk:  { n: 'Thunderhawk', el: 'storm', ty: 'fam', c: 3, p: 3, h: 3, kw: ['swift'] },
-  sky_kirin:    { n: 'Sky Kirin', el: 'storm', ty: 'fam', c: 4, p: 4, h: 4, kw: ['swift'] },
-  djinn:        { n: 'Tempest Djinn', el: 'storm', ty: 'fam', c: 6, p: 6, h: 5, kw: ['swift'], fx: { k: 'dmg', n: 2, t: 'face' } },
-  zap:          { n: 'Zap', el: 'storm', ty: 'spell', c: 1, fx: { k: 'dmg', n: 2, t: 'foe' } },
-  chain_light:  { n: 'Chain Lightning', el: 'storm', ty: 'spell', c: 3, fx: { k: 'dmg', n: 2, t: 'aoe' } },
-  gale_step:    { n: 'Gale Step', el: 'storm', ty: 'spell', c: 2, fx: { k: 'draw', n: 2, t: 'self' } },
-  // Shade
-  grave_moth:   { n: 'Grave Moth', el: 'shade', ty: 'fam', c: 1, p: 1, h: 2, fx: { k: 'draw', n: 1, t: 'self' } },
-  hollow_shade: { n: 'Hollow Shade', el: 'shade', ty: 'fam', c: 1, p: 2, h: 1, kw: ['drain'] },
-  shadow_hound: { n: 'Shadow Hound', el: 'shade', ty: 'fam', c: 2, p: 2, h: 3, kw: ['drain'] },
-  gloom_stalker:{ n: 'Gloom Stalker', el: 'shade', ty: 'fam', c: 3, p: 3, h: 3, kw: ['drain'] },
-  dread_wall:   { n: 'Dread Bulwark', el: 'shade', ty: 'fam', c: 3, p: 1, h: 6, kw: ['ward'] },
-  veil_wraith:  { n: 'Veil Wraith', el: 'shade', ty: 'fam', c: 4, p: 4, h: 4, fx: { k: 'dmg', n: 2, t: 'aoe' } },
-  monarch:      { n: 'Abyssal Monarch', el: 'shade', ty: 'fam', c: 7, p: 7, h: 7, kw: ['drain'], fx: { k: 'dmg', n: 2, t: 'aoe' } },
-  soul_siphon:  { n: 'Soul Siphon', el: 'shade', ty: 'spell', c: 3, fx: { k: 'siphon', n: 3, t: 'foe' } },
-  night_terror: { n: 'Night Terror', el: 'shade', ty: 'spell', c: 5, fx: { k: 'destroy', t: 'fam' } },
-  // Light
-  acolyte:      { n: 'Dawn Acolyte', el: 'light', ty: 'fam', c: 2, p: 2, h: 3, fx: { k: 'heal', n: 2, t: 'self' } },
-  radiant:      { n: 'Radiant Sigil', el: 'light', ty: 'spell', c: 2, fx: { k: 'heal', n: 4, t: 'self' } },
-  seraph:       { n: 'Starlight Seraph', el: 'light', ty: 'fam', c: 6, p: 5, h: 6, kw: ['ward'], fx: { k: 'heal', n: 4, t: 'self' } }
+  // ---- Vanguards (the player's hero archetype) ----
+  blaze_v:   { n: 'Blaze Vanguard', el: 'ember', ty: 'mon', lv: 4, atk: 1600, def: 1200, v: 1 },
+  torrent_v: { n: 'Torrent Vanguard', el: 'tide', ty: 'mon', lv: 4, atk: 1400, def: 1600, v: 1 },
+  bedrock_v: { n: 'Bedrock Vanguard', el: 'stone', ty: 'mon', lv: 4, atk: 800, def: 2000, v: 1 },
+  volt_v:    { n: 'Volt Vanguard', el: 'storm', ty: 'mon', lv: 4, atk: 1500, def: 1000, v: 1, on: { k: 'dmg', n: 400 } },
+  gleam_v:   { n: 'Gleam Vanguard', el: 'light', ty: 'mon', lv: 3, atk: 1000, def: 1400, v: 1, on: { k: 'heal', n: 800 } },
+  zenith:    { n: 'Zenith, the Awakened Vanguard', el: 'light', ty: 'mon', lv: 7, atk: 2500, def: 2100, v: 1, ace: 1 },
+  kiln_golem:{ n: 'Kiln Golem', el: 'ember', ty: 'mon', lv: 4, atk: 1200, def: 1700 },
+  seraph:    { n: 'Starlight Seraph', el: 'light', ty: 'mon', lv: 7, atk: 2400, def: 2400, on: { k: 'heal', n: 1000 } },
+
+  // ---- Fusion Vanguards (Extra Deck) ----
+  magma_v:   { n: 'Magma Vanguard', el: 'ember', ty: 'fus', lv: 6, atk: 2400, def: 2200, v: 1, on: { k: 'destroyWeak', max: 1000 } },
+  plasma_v:  { n: 'Plasma Vanguard', el: 'storm', ty: 'fus', lv: 6, atk: 2500, def: 1500, v: 1, on: { k: 'dmg', n: 600 } },
+  steam_v:   { n: 'Steam Vanguard', el: 'tide', ty: 'fus', lv: 6, atk: 2300, def: 1900, v: 1, on: { k: 'draw', n: 1 } },
+  glacier_v: { n: 'Glacier Vanguard', el: 'tide', ty: 'fus', lv: 6, atk: 2000, def: 3000, v: 1 },
+  squall_v:  { n: 'Squall Vanguard', el: 'storm', ty: 'fus', lv: 6, atk: 2200, def: 1800, v: 1, kw: ['pierce'] },
+  quake_v:   { n: 'Thunderquake Vanguard', el: 'stone', ty: 'fus', lv: 6, atk: 2300, def: 2000, v: 1, on: { k: 'destroyST' } },
+  solar_v:   { n: 'Solar Vanguard', el: 'light', ty: 'fus', lv: 6, atk: 2300, def: 1600, v: 1, on: { k: 'best' } },
+  prism_v:   { n: 'Prism Vanguard', el: 'light', ty: 'fus', lv: 6, atk: 2000, def: 2400, v: 1, on: { k: 'heal', n: 1000 } },
+  z_inferno: { n: 'Zenith Inferno', el: 'ember', ty: 'fus', lv: 8, atk: 3000, def: 2500, v: 1, on: { k: 'destroyWeak', max: 2000 } },
+  z_tide:    { n: 'Zenith Tidebreaker', el: 'tide', ty: 'fus', lv: 8, atk: 2800, def: 2800, v: 1, kw: ['pierce'], on: { k: 'draw', n: 1 } },
+  z_terra:   { n: 'Zenith Bastion', el: 'stone', ty: 'fus', lv: 8, atk: 2600, def: 3300, v: 1, on: { k: 'heal', n: 1500 } },
+  z_storm:   { n: 'Zenith Stormcrest', el: 'storm', ty: 'fus', lv: 8, atk: 3000, def: 2000, v: 1, on: { k: 'dmg', n: 1000 } },
+  z_dawn:    { n: 'Zenith Radiance', el: 'light', ty: 'fus', lv: 8, atk: 2900, def: 2600, v: 1, on: { k: 'best' } },
+
+  // ---- Stone ----
+  pebble_golem: { n: 'Pebble Golem', el: 'stone', ty: 'mon', lv: 2, atk: 500, def: 1500 },
+  quarry_boar:  { n: 'Quarry Boar', el: 'stone', ty: 'mon', lv: 3, atk: 1300, def: 800 },
+  sentinel:     { n: 'Granite Sentinel', el: 'stone', ty: 'mon', lv: 4, atk: 1000, def: 1900 },
+  mud_shaman:   { n: 'Mud Shaman', el: 'stone', ty: 'mon', lv: 4, atk: 1400, def: 1300, on: { k: 'heal', n: 500 } },
+  titan:        { n: 'Bastion Titan', el: 'stone', ty: 'mon', lv: 6, atk: 1800, def: 2600 },
+  // ---- Storm ----
+  static_wisp:  { n: 'Static Wisp', el: 'storm', ty: 'mon', lv: 2, atk: 800, def: 300, on: { k: 'dmg', n: 200 } },
+  lancer:       { n: 'Storm Lancer', el: 'storm', ty: 'mon', lv: 4, atk: 1700, def: 600 },
+  thunderhawk:  { n: 'Thunderhawk', el: 'storm', ty: 'mon', lv: 4, atk: 1600, def: 1100 },
+  sky_kirin:    { n: 'Sky Kirin', el: 'storm', ty: 'mon', lv: 5, atk: 2100, def: 1500 },
+  djinn:        { n: 'Tempest Djinn', el: 'storm', ty: 'mon', lv: 7, atk: 2600, def: 1800, on: { k: 'dmg', n: 500 } },
+  // ---- Shade ----
+  grave_moth:   { n: 'Grave Moth', el: 'shade', ty: 'mon', lv: 2, atk: 600, def: 400, flip: { k: 'draw', n: 1 } },
+  hollow_shade: { n: 'Hollow Shade', el: 'shade', ty: 'mon', lv: 3, atk: 1200, def: 300 },
+  shadow_hound: { n: 'Shadow Hound', el: 'shade', ty: 'mon', lv: 4, atk: 1700, def: 1000 },
+  gloom_stalker:{ n: 'Gloom Stalker', el: 'shade', ty: 'mon', lv: 4, atk: 1800, def: 700 },
+  dread_wall:   { n: 'Dread Bulwark', el: 'shade', ty: 'mon', lv: 4, atk: 300, def: 2100 },
+  veil_wraith:  { n: 'Veil Wraith', el: 'shade', ty: 'mon', lv: 5, atk: 2200, def: 1200 },
+  monarch:      { n: 'Abyssal Monarch', el: 'shade', ty: 'mon', lv: 8, atk: 2900, def: 2400, on: { k: 'best' } },
+  // ---- Tide ----
+  brook_sprite: { n: 'Brook Sprite', el: 'tide', ty: 'mon', lv: 2, atk: 400, def: 1400 },
+  reef_guard:   { n: 'Reef Guardian', el: 'tide', ty: 'mon', lv: 4, atk: 800, def: 2000 },
+  tidecaller:   { n: 'Tidecaller', el: 'tide', ty: 'mon', lv: 4, atk: 1400, def: 1200, on: { k: 'draw', n: 1 } },
+  mist_serpent: { n: 'Mist Serpent', el: 'tide', ty: 'mon', lv: 4, atk: 1800, def: 900 },
+  leviathan:    { n: 'Leviathan Calf', el: 'tide', ty: 'mon', lv: 6, atk: 2300, def: 2000, kw: ['pierce'] },
+
+  // ---- Spells ----
+  unity:        { n: 'Unity Fusion', el: 'spell', ty: 'spell', fx: { k: 'fuse' } },
+  vcall:        { n: 'Vanguard Call', el: 'spell', ty: 'spell', fx: { k: 'tutor' } },
+  flare:        { n: 'Flare Burst', el: 'spell', ty: 'spell', fx: { k: 'dmg', n: 600 } },
+  zap:          { n: 'Zap', el: 'spell', ty: 'spell', fx: { k: 'dmg', n: 500 } },
+  resolve:      { n: 'Vanguard Resolve', el: 'spell', ty: 'spell', fx: { k: 'atkUp', n: 700, t: 'own' } },
+  rising_tide:  { n: 'Rising Tide', el: 'spell', ty: 'spell', fx: { k: 'heal', n: 1000 } },
+  gale_step:    { n: 'Gale Step', el: 'spell', ty: 'spell', fx: { k: 'draw', n: 2 } },
+  soul_siphon:  { n: 'Soul Siphon', el: 'spell', ty: 'spell', fx: { k: 'siphon', n: 800 } },
+  frost_bind:   { n: 'Frost Bind', el: 'spell', ty: 'spell', fx: { k: 'atkDown', n: 800, t: 'opp' } },
+  night_terror: { n: 'Night Terror', el: 'spell', ty: 'spell', fx: { k: 'destroy', t: 'opp' } },
+  undertow:     { n: 'Undertow', el: 'spell', ty: 'spell', fx: { k: 'destroy', t: 'opp', max: 1600 } },
+  rockslide:    { n: 'Rockslide', el: 'spell', ty: 'spell', fx: { k: 'destroy', t: 'oppDef' } },
+  // ---- Traps ----
+  halt:         { n: 'Halting Barrier', el: 'trap', ty: 'trap', fx: { k: 'halt', ev: 'attack' } },
+  snare:        { n: 'Counterstrike Snare', el: 'trap', ty: 'trap', fx: { k: 'snare', ev: 'attack' } },
+  pitfall:      { n: 'Pitfall Sigil', el: 'trap', ty: 'trap', fx: { k: 'pitfall', ev: 'summon', min: 1000 } }
 };
 
-// Unity Fusion recipes: two Vanguards on your field (order doesn't matter) -> fusion.
+// Unity Fusion recipes: [material A, material B, fusion]. Materials can come from hand or field.
 const FUSIONS = [
   ['blaze_v', 'bedrock_v', 'magma_v'],
   ['blaze_v', 'volt_v', 'plasma_v'],
@@ -107,55 +105,69 @@ const FUSIONS = [
   ['zenith', 'gleam_v', 'z_dawn']
 ];
 const recipeOf = id => FUSIONS.find(r => r[2] === id);
+const shortName = id => CARDS[id].n.split(',')[0];
 
-const KW = {
-  swift: 'Swift: can attack the turn it is summoned.',
-  ward: 'Ward: enemies must attack Ward familiars first.',
-  drain: 'Drain: damage it deals in combat restores your Vigor.'
-};
+const tributesFor = lv => lv >= 7 ? 2 : lv >= 5 ? 1 : 0;
 
 function fxText(fx) {
-  const t = { foe: 'any enemy', fam: 'an enemy familiar', face: 'the enemy Awakener', aoe: 'each enemy familiar', ally: 'a friendly familiar' }[fx.t];
   switch (fx.k) {
-    case 'dmg': return `Deal ${fx.n} damage to ${t}.`;
-    case 'heal': return `Restore ${fx.n} Vigor.`;
-    case 'draw': return `Draw ${fx.n} card${fx.n > 1 ? 's' : ''}.`;
-    case 'buff': return `Give a friendly familiar +${fx.p} power and +${fx.h} health.`;
-    case 'destroy': return fx.max ? `Destroy an enemy familiar that costs ${fx.max} or less.` : 'Destroy an enemy familiar.';
-    case 'fuse': return 'Fuse two Vanguards on your field into a Fusion Vanguard. It keeps none of their damage.';
-    case 'tutor': return 'Add a random Vanguard from your deck to your hand.';
-    case 'siphon': return `Deal ${fx.n} damage to ${t} and restore ${fx.n} Vigor.`;
+    case 'dmg': return `inflict ${fx.n} damage to your opponent.`;
+    case 'heal': return `gain ${fx.n} Life Points.`;
+    case 'draw': return `draw ${fx.n} card${fx.n > 1 ? 's' : ''}.`;
+    case 'siphon': return `inflict ${fx.n} damage to your opponent and gain ${fx.n} Life Points.`;
+    case 'tutor': return 'add 1 Vanguard monster from your deck to your hand.';
+    case 'fuse': return 'Fusion Summon 1 Fusion Vanguard from your Extra Deck, using monsters from your hand or field as material.';
+    case 'atkUp': return `target 1 face-up monster you control; it gains ${fx.n} ATK.`;
+    case 'atkDown': return `target 1 face-up monster your opponent controls; it loses ${fx.n} ATK.`;
+    case 'destroy': return fx.t === 'oppDef' ? 'destroy 1 Defense Position monster your opponent controls.'
+      : `destroy 1 monster your opponent controls${fx.max ? ` with ${fx.max} or less ATK` : ''}.`;
+    case 'best': return 'destroy the monster your opponent controls with the highest ATK.';
+    case 'destroyWeak': return `destroy all monsters your opponent controls with ${fx.max} or less ATK.`;
+    case 'destroyST': return 'destroy all Set Spell and Trap cards your opponent controls.';
+    case 'halt': return 'When an opponent\'s monster declares an attack: negate the attack and end the Battle Phase.';
+    case 'snare': return 'When an opponent\'s monster declares an attack: destroy the attacking monster.';
+    case 'pitfall': return `When your opponent summons a monster with ${fx.min} or more ATK: destroy it.`;
   }
   return '';
 }
+const cap = s => s[0].toUpperCase() + s.slice(1);
 
 function cardText(id) {
-  const c = CARDS[id];
-  const kws = (c.kw || []).map(k => k[0].toUpperCase() + k.slice(1)).join('. ');
-  const fx = c.fx ? (c.ty === 'fam' ? 'Burst: ' : '') + fxText(c.fx) : '';
-  const r = c.ty === 'fus' ? recipeOf(id) : null;
-  const mat = r ? CARDS[r[0]].n.split(',')[0] + ' + ' + CARDS[r[1]].n + '. ' : '';
-  return mat + [kws ? kws + '.' : '', fx].filter(Boolean).join(' ');
+  const c = CARDS[id], out = [];
+  if (c.ty === 'fus') { const r = recipeOf(id); out.push(`${shortName(r[0])} + ${CARDS[r[1]].n}.`); }
+  if (c.ty === 'mon' && tributesFor(c.lv)) out.push(`Needs ${tributesFor(c.lv)} tribute${tributesFor(c.lv) > 1 ? 's' : ''} to Normal Summon.`);
+  if (c.on) out.push('When summoned face-up: ' + fxText(c.on));
+  if (c.flip) out.push('Flip: ' + fxText(c.flip));
+  if ((c.kw || []).includes('pierce')) out.push('Inflicts piercing damage when attacking a Defense Position monster.');
+  if (c.fx) out.push(cap(fxText(c.fx)));
+  if (!out.length) out.push('A loyal monster with no effect.');
+  return out.join(' ');
 }
 
 const rep = (id, n) => Array(n).fill(id);
 
 const DECKS = {
-  player: [...rep('blaze_v', 3), ...rep('torrent_v', 2), ...rep('bedrock_v', 2), ...rep('volt_v', 2), 'zenith',
-    ...rep('unity', 3), ...rep('vcall', 2), 'resolve', ...rep('spark', 2), 'fireball', 'kiln_golem'],
-  hesketh: [...rep('pebble_golem', 3), ...rep('quarry_boar', 3), ...rep('sentinel', 1), ...rep('mud_shaman', 2), ...rep('cinder_imp', 2),
-    ...rep('rockslide', 2), ...rep('titan', 2), 'avalanche', ...rep('brook_sprite', 2), ...rep('reef_guard', 2)],
-  corin: [...rep('static_wisp', 3), ...rep('lancer', 3), ...rep('thunderhawk', 3), ...rep('gale_step', 2),
-    ...rep('chain_light', 2), ...rep('zap', 3), ...rep('djinn', 2), ...rep('sky_kirin', 2)],
-  prefect: [...rep('hollow_shade', 3), ...rep('gloom_stalker', 3), ...rep('soul_siphon', 2), ...rep('veil_wraith', 2),
-    ...rep('shadow_hound', 3), 'night_terror', ...rep('grave_moth', 3), ...rep('dread_wall', 3)],
-  mira: [...rep('brook_sprite', 2), ...rep('reef_guard', 3), ...rep('tidecaller', 3), ...rep('mist_serpent', 3),
-    ...rep('frost_bind', 3), ...rep('undertow', 2), ...rep('rising_tide', 2), ...rep('leviathan', 2)],
-  morrow: [...rep('hollow_shade', 2), ...rep('gloom_stalker', 3), ...rep('shadow_hound', 2), ...rep('veil_wraith', 2),
-    ...rep('dread_wall', 2), ...rep('soul_siphon', 3), ...rep('night_terror', 2), ...rep('monarch', 2), ...rep('grave_moth', 2)]
+  player: [...rep('blaze_v', 3), ...rep('torrent_v', 3), ...rep('bedrock_v', 3), ...rep('volt_v', 3), 'zenith', ...rep('kiln_golem', 2),
+    ...rep('unity', 3), ...rep('vcall', 2), ...rep('flare', 2), ...rep('resolve', 2), 'rising_tide', 'gale_step',
+    ...rep('halt', 2), ...rep('snare', 2)],
+  hesketh: [...rep('pebble_golem', 3), ...rep('quarry_boar', 3), ...rep('sentinel', 3), ...rep('mud_shaman', 3), ...rep('titan', 2),
+    ...rep('brook_sprite', 2), ...rep('reef_guard', 2), ...rep('rockslide', 3), ...rep('rising_tide', 2), ...rep('frost_bind', 2),
+    ...rep('halt', 3), ...rep('pitfall', 2)],
+  corin: [...rep('static_wisp', 3), ...rep('lancer', 3), ...rep('thunderhawk', 3), ...rep('sky_kirin', 2), ...rep('djinn', 2),
+    ...rep('zap', 3), ...rep('gale_step', 2), ...rep('resolve', 2), 'night_terror', ...rep('undertow', 2),
+    ...rep('snare', 3), ...rep('halt', 2), ...rep('pitfall', 2)],
+  prefect: [...rep('grave_moth', 3), ...rep('hollow_shade', 3), ...rep('shadow_hound', 3), ...rep('gloom_stalker', 3), ...rep('dread_wall', 3),
+    ...rep('veil_wraith', 2), ...rep('soul_siphon', 3), ...rep('frost_bind', 2), 'night_terror',
+    ...rep('pitfall', 3), ...rep('snare', 2), ...rep('halt', 2)],
+  mira: [...rep('brook_sprite', 3), ...rep('reef_guard', 3), ...rep('tidecaller', 3), ...rep('mist_serpent', 3), ...rep('leviathan', 2),
+    ...rep('frost_bind', 3), ...rep('undertow', 2), ...rep('rising_tide', 2), ...rep('gale_step', 2),
+    ...rep('halt', 3), ...rep('pitfall', 2), ...rep('snare', 2)],
+  morrow: [...rep('grave_moth', 2), ...rep('hollow_shade', 2), ...rep('shadow_hound', 3), ...rep('gloom_stalker', 3), ...rep('dread_wall', 3),
+    ...rep('veil_wraith', 3), ...rep('monarch', 2), ...rep('soul_siphon', 3), ...rep('night_terror', 2), ...rep('frost_bind', 2),
+    ...rep('snare', 2), ...rep('pitfall', 2), 'halt']
 };
 
-// look: skin, hair (colour), hs (hair style), uni (uniform), plus optional glasses, mask, beard
+// look: skin, hair (colour), hs (hair style), uni (uniform), plus optional glasses, mask, beard, scarf
 const CHARS = {
   you:     { n: '{name}', el: 'ember', look: { skin: '#f0c7a0', hair: '#3b2216', hs: 'spiky', uni: '#8a2a1e', scarf: 1 } },
   pip:     { n: 'Pip Arden', el: 'tide', look: { skin: '#c68b5e', hair: '#f2b632', hs: 'bun', uni: '#8a2a1e', glasses: 1 } },
@@ -169,10 +181,11 @@ const CHARS = {
 
 const DORM_UNI = { Ashwood: '#8a2a1e', Silverbrook: '#5b7690' };
 
+// skill: 0..1, how carefully the opponent plays.
 const OPP = {
-  hesketh: { char: 'hesketh', deck: 'hesketh', hp: 14, aggro: 0, skill: 0.35 },
-  corin:   { char: 'corin', deck: 'corin', hp: 18, aggro: 1, skill: 0.7 },
-  prefect: { char: 'prefect', deck: 'prefect', hp: 18, aggro: 0.5, skill: 0.7 },
-  mira:    { char: 'mira', deck: 'mira', hp: 20, aggro: 0.3, skill: 0.85 },
-  morrow:  { char: 'morrow', deck: 'morrow', hp: 26, aggro: 0.6, skill: 1 }
+  hesketh: { char: 'hesketh', deck: 'hesketh', lp: 3000, skill: 0.35 },
+  corin:   { char: 'corin', deck: 'corin', lp: 4000, skill: 0.75 },
+  prefect: { char: 'prefect', deck: 'prefect', lp: 4000, skill: 0.75 },
+  mira:    { char: 'mira', deck: 'mira', lp: 4000, skill: 0.85 },
+  morrow:  { char: 'morrow', deck: 'morrow', lp: 5000, skill: 1 }
 };

@@ -6,20 +6,33 @@ A story-driven card dueling game for the browser. You are a late transfer studen
 
 Open `index.html` in any browser. No build step and no install. Progress saves automatically in your browser.
 
+## Duel rules
+
+Duels use classic phase-based trading card game rules:
+
+- 4000 Life Points each, opening hand of 5. Lose at 0 LP or when you must draw from an empty deck.
+- Phases: Draw, Standby, Main Phase 1, Battle Phase, Main Phase 2, End. The first player skips their first draw and can't attack on turn 1.
+- One Normal Summon or Set per turn. Level 5–6 monsters need 1 tribute and Level 7+ need 2.
+- Monsters can be Set face-down in Defense Position, Flip Summoned later, and change position once per turn (not on the turn they were summoned).
+- Attack vs Attack: lower ATK is destroyed and its controller takes the difference. Attack vs Defense: higher ATK destroys the defender with no damage; lower ATK means the attacker's controller takes the difference.
+- Spells are activated in a Main Phase. Traps must be Set first and can be activated from the opponent's next turn when triggered (on an attack, or on a summon).
+- Fusion monsters live in the Extra Deck and are Special Summoned with Unity Fusion, using materials from your hand or field.
+- Hand limit of 6 at the End Phase.
+
 ## Your deck: the Vanguards
 
 You duel with an elemental hero archetype:
 
 | Hero | Element | Role |
 |---|---|---|
-| Blaze Vanguard | Ember | Hard hitter |
-| Torrent Vanguard | Tide | Drain (heals you) |
-| Bedrock Vanguard | Stone | Ward (wall) |
-| Volt Vanguard | Storm | Swift, pings the enemy |
-| Gleam Vanguard | Light | Heals on summon |
-| Zenith, the Awakened Vanguard | Light | Your ace |
+| Blaze Vanguard | Ember | Level 4, ATK 1600 / DEF 1200 |
+| Torrent Vanguard | Tide | Level 4, ATK 1400 / DEF 1600 |
+| Bedrock Vanguard | Stone | Level 4, ATK 800 / DEF 2000 |
+| Volt Vanguard | Storm | Level 4, ATK 1500 / DEF 1000, 400 damage when summoned |
+| Gleam Vanguard | Light | Level 3, ATK 1000 / DEF 1400, gain 800 LP when summoned |
+| Zenith, the Awakened Vanguard | Light | Level 7 ace, ATK 2500 / DEF 2100 (2 tributes) |
 
-**Unity Fusion** merges two Vanguards on your field into a Fusion Vanguard:
+**Unity Fusion** sends two Vanguards from your hand or field to the Graveyard to Fusion Summon from your Extra Deck:
 
 | Materials | Fusion |
 |---|---|
@@ -39,11 +52,11 @@ You duel with an elemental hero archetype:
 - **Corin Hale**: win and you take one of his cards and earn his respect; lose and he takes Zenith.
 - **The old observatory**: win and you save Pip; lose and Pip is taken by the Hollow Circle.
 - **The Spire Cup**: win and you become champion (and get Zenith back if Corin took it).
-- **The final duel**: your earlier results change both duelists' starting Vigor and your opening hand, and decide which ending you get.
+- **The final duel**: your earlier results change both duelists' starting Life Points and your opening hand, and decide which ending you get.
 
 ## Files
 
 - `js/data.js` — cards, fusion recipes, decks, characters, opponents
 - `js/story.js` — every scene and branch
-- `js/game.js` — story player, duel engine, opponent AI, rendering
+- `js/game.js` — story player, phase-based duel engine, trap responses, opponent AI, rendering
 - `css/style.css` — styles
